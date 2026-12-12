@@ -14,8 +14,9 @@ export async function profileExists(id) {
 }
 
 const toEntry = (row) => ({
-  id: row.foundry_id,
+  id: row.id,
   rowId: row.id,
+  foundryId: row.foundry_id,
   name: row.name,
   json: row.data,
   exportedAt: row.exported_at ? new Date(row.exported_at).getTime() : null,
@@ -39,15 +40,27 @@ export async function listCharacters(profile) {
   }
 }
 
-export async function saveCharacter(profile, { foundryId, name, json, exportedAt }) {
+const sheetColumns = ({ foundryId, name, json, exportedAt }) => ({
+  foundry_id: foundryId,
+  name,
+  data: json,
+  exported_at: exportedAt ? new Date(exportedAt).toISOString() : null,
+});
+
+/** Guarda una ficha nueva; un mismo personaje puede tener varias (p. ej. una por sesión). */
+export async function saveCharacter(profile, sheet, { portrait = null, toggles = [] } = {}) {
   const { data, error } = await supabase
     .from('characters')
-    .upsert(
-      { profile, foundry_id: foundryId, name, data: json, exported_at: exportedAt ? new Date(exportedAt).toISOString() : null },
-      { onConflict: 'profile,foundry_id' },
-    )
+    .insert({ profile, ...sheetColumns(sheet), portrait, toggles })
     .select(COLUMNS)
     .single();
+  fail(error);
+  return toEntry(data);
+}
+
+/** Sustituye el JSON y el nombre de una ficha existente; conserva retrato, estados y notas. */
+export async function replaceCharacter(rowId, sheet) {
+  const { data, error } = await supabase.from('characters').update(sheetColumns(sheet)).eq('id', rowId).select(COLUMNS).single();
   fail(error);
   return toEntry(data);
 }

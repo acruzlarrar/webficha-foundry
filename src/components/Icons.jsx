@@ -85,6 +85,12 @@ const PATHS = {
       <path d="M6.5 7 7.5 20h9l1-13" />
     </>
   ),
+  edit: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16Z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
   close: (
     <>
       <path d="M6 6l12 12M18 6 6 18" />

@@ -3,6 +3,7 @@ import TopBar from './components/TopBar.jsx';
 import Sheet from './components/Sheet.jsx';
 import Account from './components/Account.jsx';
 import Landing from './components/Landing.jsx';
+import LoadDialog from './components/LoadDialog.jsx';
 import { Icon, Divider } from './components/Icons.jsx';
 import { derive } from './lib/foundry/derive.js';
 import { normalize } from './lib/foundry/normalize.js';
@@ -10,6 +11,7 @@ import { storage } from './lib/app/storage.js';
 import { resizeImage } from './lib/app/image.js';
 import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
+import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 
 const BASE = import.meta.env.BASE_URL;
@@ -24,7 +26,7 @@ async function loadPresets() {
         const r = await fetch(`${BASE}${path.replace(/^\//, '')}`, { cache: 'no-cache' });
         const json = await r.json();
         const actor = normalize(json);
-        return { id: actor.id, name: actor.name, json, exportedAt: actor.exportedAt, source: 'preset' };
+        return { id: actor.id, foundryId: actor.id, name: actor.name, json, exportedAt: actor.exportedAt, source: 'preset' };
       }),
     );
     return results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
@@ -42,9 +44,16 @@ function useTheme(theme) {
 }
 
 const localEntries = (library) =>
-  Object.entries(library).map(([id, e]) => ({ id, name: e.name, json: e.json, exportedAt: e.exportedAt, source: 'upload' }));
+  Object.entries(library).map(([id, e]) => ({
+    id,
+    foundryId: e.foundryId ?? id, // las fichas antiguas se guardaban con el id de Foundry como clave
+    name: e.name,
+    json: e.json,
+    exportedAt: e.exportedAt,
+    source: 'upload',
+  }));
 
-// Una ficha propia con el mismo id que una precargada la sustituye si es más reciente.
+// Una ficha propia guardada con el id de una precargada (formato antiguo) la sustituye si es más reciente.
 function mergeEntries(presets, personal) {
   const map = new Map(presets.map((p) => [p.id, p]));
   for (const entry of personal) {
@@ -52,7 +61,7 @@ function mergeEntries(presets, personal) {
     if (!preset) map.set(entry.id, entry);
     else if ((entry.exportedAt ?? 0) >= (preset.exportedAt ?? 0)) map.set(entry.id, { ...entry, source: 'preset', overridden: true });
   }
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return sortEntries([...map.values()]);
 }
 
 export default function App() {
@@ -67,6 +76,7 @@ export default function App() {
   const [localToggles, setLocalToggles] = useState([]);
   const [localPortrait, setLocalPortrait] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [pending, setPending] = useState([]); // JSON cargados que esperan nombre en el diálogo
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -148,36 +158,64 @@ export default function App() {
           errors.push(`${file.name}: ${e.message}`);
         }
       }
-      if (parsed.length) {
-        const last = parsed[parsed.length - 1];
-        if (cloud) {
-          try {
-            const saved = await Promise.all(parsed.map((p) => cloudApi.saveCharacter(profile, p)));
-            setCloudEntries((list) => {
-              const ids = new Set(saved.map((s) => s.id));
-              return [...list.filter((e) => !ids.has(e.id)), ...saved];
-            });
-            setCurrentId(last.foundryId);
-            flash(`Saved ${last.name}.`);
-          } catch (e) {
-            errors.push(`Couldn't save: ${e.message}`);
-          }
-        } else {
-          const next = { ...storage.library() };
-          for (const p of parsed) next[p.foundryId] = { name: p.name, json: p.json, exportedAt: p.exportedAt, addedAt: Date.now() };
-          if (!storage.saveLibrary(next)) {
-            errors.push('Not enough browser storage to save this sheet. Delete one you no longer use.');
-          } else {
-            setLibrary(next);
-            setCurrentId(last.foundryId);
-            flash(`Loaded ${last.name}.`);
-          }
-        }
-      }
+      if (parsed.length) setPending((queue) => [...queue, ...parsed.map((p) => ({ ...p, key: newEntryId() }))]);
       if (errors.length) flash(errors.join(' · '), 'error');
     },
-    [cloud, flash],
+    [flash],
   );
+
+  // Guarda el primer JSON de la cola con el nombre elegido, como ficha nueva o sustituyendo a otra.
+  const commitLoad = async ({ name, replaceId }) => {
+    const item = pending[0];
+    setPending((queue) => queue.slice(1));
+    const sheetData = { foundryId: item.foundryId, name, json: item.json, exportedAt: item.exportedAt };
+    // Una ficha nueva de un personaje que ya tienes hereda el retrato y los estados de su versión más reciente.
+    const twin = entries.filter((e) => e.foundryId === item.foundryId).sort((a, b) => (b.exportedAt ?? 0) - (a.exportedAt ?? 0))[0];
+    if (cloud) {
+      try {
+        const saved = replaceId
+          ? await cloudApi.replaceCharacter(replaceId, sheetData)
+          : await cloudApi.saveCharacter(profile, sheetData, { portrait: twin?.portrait ?? null, toggles: twin?.toggles ?? [] });
+        setCloudEntries((list) => [...list.filter((e) => e.id !== saved.id), saved]);
+        setCurrentId(saved.id);
+        flash(replaceId ? `Replaced with ${name}.` : `Saved ${name}.`);
+      } catch (e) {
+        flash(`Couldn't save: ${e.message}`, 'error');
+      }
+      return;
+    }
+    const id = replaceId ?? newEntryId();
+    const next = { ...storage.library(), [id]: { ...sheetData, addedAt: Date.now() } };
+    if (!storage.saveLibrary(next)) {
+      flash('Not enough browser storage to save this sheet. Delete one you no longer use.', 'error');
+      return;
+    }
+    if (!replaceId && twin) {
+      storage.savePortrait(id, storage.portrait(twin.id));
+      storage.saveToggles(id, storage.toggles(twin.id));
+    }
+    setLibrary(next);
+    setCurrentId(id);
+    flash(replaceId ? `Replaced with ${name}.` : `Loaded ${name}.`);
+  };
+
+  const handleRename = async (entry, name) => {
+    if (name === entry.name) return;
+    if (entry.rowId) {
+      try {
+        await cloudApi.updateCharacter(entry.rowId, { name });
+        patchCloudEntry(entry.rowId, { name });
+      } catch (e) {
+        flash(`Couldn't rename: ${e.message}`, 'error');
+      }
+      return;
+    }
+    const next = { ...storage.library() };
+    if (!next[entry.id]) return;
+    next[entry.id] = { ...next[entry.id], name };
+    storage.saveLibrary(next);
+    setLibrary(next);
+  };
 
   const handleDelete = async (entry) => {
     if (entry.rowId) {
@@ -236,7 +274,7 @@ export default function App() {
     for (const id of ids) {
       const e = local[id];
       try {
-        const saved = await cloudApi.saveCharacter(profile, { foundryId: id, name: e.name, json: e.json, exportedAt: e.exportedAt });
+        const saved = await cloudApi.saveCharacter(profile, { foundryId: e.foundryId ?? id, name: e.name, json: e.json, exportedAt: e.exportedAt });
         const patch = {};
         const p = storage.portrait(id);
         const t = storage.toggles(id);
@@ -324,6 +362,7 @@ export default function App() {
         onSelect={setCurrentId}
         onUpload={handleFiles}
         onDelete={handleDelete}
+        onRename={handleRename}
         settings={settings}
         onSettings={handleSettings}
         accountSlot={
@@ -342,7 +381,7 @@ export default function App() {
 
       {sheet && (
         <Sheet
-          key={sheet.id}
+          key={current.id}
           sheet={sheet}
           portrait={portrait}
           onPortrait={handlePortrait}
@@ -370,6 +409,17 @@ export default function App() {
             Then drop the <code>.json</code> file here or press <strong>Load</strong>.
           </p>
         </div>
+      )}
+
+      {pending[0] && (
+        <LoadDialog
+          key={pending[0].key}
+          item={pending[0]}
+          matches={sameCharacter(entries, pending[0].foundryId)}
+          remaining={pending.length - 1}
+          onConfirm={commitLoad}
+          onCancel={() => setPending((queue) => queue.slice(1))}
+        />
       )}
 
       {dragging && (

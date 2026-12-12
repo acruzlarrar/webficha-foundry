@@ -35,7 +35,8 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `a80a235`, `a86a36c` | Pantalla de inicio; sticky notes que se pegan en cualquier parte de la ficha |
 | `ea370ce` | Perfiles por nombre de personaje, sin cuentas |
 | `b7e23ac` | Vista previa para Discord (imagen y etiquetas Open Graph) |
-| (siguiente) | Sticky notes redimensionables desde la esquina |
+| `feb025c` | Sticky notes redimensionables desde la esquina |
+| (siguiente) | Varias fichas del mismo personaje, con nombre propio al cargar y renombrables |
 
 ## Decisiones y por qué
 
@@ -86,6 +87,12 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Sin las variables `VITE_SUPABASE_*` la web funciona entera guardando en el navegador; es el modo solo navegador.
 - En modo perfiles no se muestran las fichas precargadas de `public/characters`; solo aparecen en el modo solo navegador.
 
+### Varias fichas por personaje
+- Como cada perfil es un personaje, cargar un JSON nuevo ya **no sustituye** al anterior por defecto. Un diálogo ([LoadDialog.jsx](src/components/LoadDialog.jsx)) pide el nombre con el que aparece en la lista (propone "Nombre · fecha" si ya existe) y deja elegir entre quedarse las dos o sustituir una concreta.
+- Una ficha nueva hereda el retrato y los estados de la versión más reciente del mismo personaje; sus notas empiezan vacías. Sustituir conserva retrato, estados y notas.
+- El lápiz junto al selector renombra la ficha actual.
+- Cada ficha se identifica por su propio id (fila de Supabase o uuid en el navegador), no por el id de Foundry. En Supabase se quitó `unique (profile, foundry_id)`; los proyectos antiguos necesitan el `alter table` del README.
+
 ### Vista previa en Discord
 - Imagen [public/og-image.png](public/og-image.png) (1200×630) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, usando las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
 - Lema: *"When the DM sleeps, the party keeps plotting."*, adaptado de "Cuando el DM duerme, tú puedes seguir planeando".
@@ -114,7 +121,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 120 tests
+npm test           # 129 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 ```

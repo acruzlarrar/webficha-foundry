@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons.jsx';
+import { cleanName, NAME_MAX } from '../lib/app/library.js';
 
 const THEMES = [
   ['auto', 'Auto'],
@@ -7,11 +8,50 @@ const THEMES = [
   ['dark', 'Dark'],
 ];
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, settings, onSettings, accountSlot }) {
+// Campo para renombrar la ficha actual: Enter o salir del campo guarda, Escape cancela.
+function RenameField({ name, onDone }) {
+  const [value, setValue] = useState(name);
+  const ref = useRef(null);
+  const done = useRef(false);
+
+  useEffect(() => {
+    ref.current?.select();
+  }, []);
+
+  const finish = (save) => {
+    if (done.current) return;
+    done.current = true;
+    onDone(save ? cleanName(value, name) : null);
+  };
+
+  return (
+    <form
+      className="picker picker--rename"
+      onSubmit={(e) => {
+        e.preventDefault();
+        finish(true);
+      }}
+    >
+      <input
+        ref={ref}
+        value={value}
+        maxLength={NAME_MAX}
+        aria-label="Sheet name"
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => finish(true)}
+        onKeyDown={(e) => e.key === 'Escape' && finish(false)}
+      />
+    </form>
+  );
+}
+
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const menuRef = useRef(null);
   const current = entries.find((e) => e.id === currentId);
+  const canRename = !!onRename && !!current && (current.source !== 'preset' || current.overridden);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -30,19 +70,35 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
           <span className="brand__text">Character Codex</span>
         </span>
 
-        {entries.length > 0 && (
-          <label className="picker">
-            <span className="visually-hidden">Character</span>
-            <select value={currentId ?? ''} onChange={(e) => onSelect(e.target.value)}>
-              {entries.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name}
-                  {e.source === 'upload' ? ' (this browser)' : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        {entries.length > 0 &&
+          (editing && current ? (
+            <RenameField
+              name={current.name}
+              onDone={(name) => {
+                setEditing(false);
+                if (name) onRename(current, name);
+              }}
+            />
+          ) : (
+            <div className="picker">
+              <label className="picker__select">
+                <span className="visually-hidden">Character</span>
+                <select value={currentId ?? ''} onChange={(e) => onSelect(e.target.value)}>
+                  {entries.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                      {e.source === 'upload' ? ' (this browser)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {canRename && (
+                <button className="icon-button picker__rename" onClick={() => setEditing(true)} aria-label="Rename this sheet" title="Rename">
+                  <Icon name="edit" size={17} />
+                </button>
+              )}
+            </div>
+          ))}
 
         <div className="topbar__actions">
           <button className="button button--ghost" onClick={() => fileRef.current?.click()} title="Load a sheet (.json)">
@@ -96,7 +152,7 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                   <button
                     className="button button--danger"
                     onClick={() => {
-                      if (window.confirm(current.source === 'cloud' ? `Delete ${current.name} from your account?` : `Remove ${current.name} from this browser?`)) {
+                      if (window.confirm(current.source === 'cloud' ? `Delete ${current.name} from your profile?` : `Remove ${current.name} from this browser?`)) {
                         onDelete(current);
                         setOpen(false);
                       }

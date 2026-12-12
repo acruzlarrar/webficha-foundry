@@ -30,8 +30,7 @@ create table public.characters (
   portrait text check (portrait is null or length(portrait) < 600000),
   toggles jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (profile, foundry_id)
+  updated_at timestamptz not null default now()
 );
 
 create table public.notes (

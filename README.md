@@ -15,7 +15,7 @@ La web carga el `.json` que exporta Foundry y calcula los valores derivados igua
 3. Elige **Export Data**. Se descargará un archivo `fvtt-Actor-....json`.
 4. En la web, arrastra ese archivo a la página o pulsa **Load**.
 
-Puedes cargar varias fichas y cambiar entre ellas con el selector de arriba. Si vuelves a cargar el mismo personaje, se sustituye por la versión nueva. La fecha de exportación aparece bajo el nombre; si tiene más de dos semanas se marca como posiblemente desactualizada.
+Puedes cargar varias fichas y cambiar entre ellas con el selector de arriba. Al cargar un JSON eliges con qué nombre aparece en la lista (p. ej. "Astor, del día anterior"). Si ya tienes a ese personaje, puedes quedarte las dos fichas o sustituir una de las que tenías (conserva su retrato, estados y notas). El lápiz junto al selector renombra la ficha actual. La fecha de exportación aparece bajo el nombre; si tiene más de dos semanas se marca como posiblemente desactualizada.
 
 ## Fichas precargadas para todo el grupo
 
@@ -67,6 +67,14 @@ Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con u
    y redespliega. Para desarrollo local, copia `.env.example` como `.env.local` con los mismos valores.
 
 La clave publishable es pública por diseño (va en el navegador). **Nunca** pongas la clave *secret* / `service_role` en la web.
+
+### Actualizar un proyecto ya creado
+
+Si ejecutaste el esquema antes de que se pudieran guardar varias fichas del mismo personaje, ejecuta solo esto (no borra nada):
+
+```sql
+alter table public.characters drop constraint if exists characters_profile_foundry_id_key;
+```
 
 ### Añadir o renombrar personajes
 
