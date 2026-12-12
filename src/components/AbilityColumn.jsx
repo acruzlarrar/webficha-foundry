@@ -9,7 +9,7 @@ import { ABILITY_ORDER } from '../lib/foundry/labels.js';
 
 export function Abilities({ sheet }) {
   return (
-    <SpotlightCard className="reveal abilities" style={{ '--i': 2 }} aria-label="Ability scores">
+    <SpotlightCard className="reveal abilities" style={{ '--i': 2 }} aria-label="Ability scores" data-note-anchor="abilities">
       <h2 className="card__title">Abilities</h2>
       <div className="ability-grid">
         {ABILITY_ORDER.map((key) => {
@@ -39,7 +39,7 @@ export function Abilities({ sheet }) {
 
 export function Saves({ sheet }) {
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 3 }} aria-label="Saving throws">
+    <SpotlightCard className="reveal" style={{ '--i': 3 }} aria-label="Saving throws" data-note-anchor="saves">
       <h2 className="card__title">Saving Throws</h2>
       <ul className="check-list check-list--two">
         {sheet.saves.map((s) => (
@@ -59,7 +59,7 @@ export function Saves({ sheet }) {
 
 export function Skills({ sheet }) {
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 4 }} aria-label="Skills">
+    <SpotlightCard className="reveal" style={{ '--i': 4 }} aria-label="Skills" data-note-anchor="skills">
       <h2 className="card__title">Skills</h2>
       <ul className="check-list">
         {sheet.skills.map((s) => (
@@ -106,7 +106,7 @@ function TraitRow({ label, values }) {
 export function Proficiencies({ sheet }) {
   const { traits, senses } = sheet;
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 5 }} aria-label="Senses and proficiencies">
+    <SpotlightCard className="reveal" style={{ '--i': 5 }} aria-label="Senses and proficiencies" data-note-anchor="proficiencies">
       <h2 className="card__title">Senses & Proficiencies</h2>
       <dl className="traits">
         <TraitRow label="Senses" values={senses.map((s) => (s.value ? `${s.label} ${s.value} ${s.units}` : s.label))} />

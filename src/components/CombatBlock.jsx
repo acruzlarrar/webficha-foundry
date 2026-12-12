@@ -33,7 +33,7 @@ export default function CombatBlock({ sheet }) {
   const hpRatio = hp.max ? Math.max(0, Math.min(1, hp.value / hp.max)) : 0;
 
   return (
-    <SpotlightCard className="combat reveal" style={{ '--i': 1 }} aria-label="Combat">
+    <SpotlightCard className="combat reveal" style={{ '--i': 1 }} aria-label="Combat" data-note-anchor="combat">
       <div className="combat__row">
         <Stat label="Armor Class" value={ac.value == null ? '—' : <NumberTicker value={ac.value} />} sub={ac.shield ? `${ac.source} + shield` : ac.source} className="stat--shield" />
         <Stat

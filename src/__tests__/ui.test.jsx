@@ -54,18 +54,20 @@ describe('Sheet', () => {
     act(() => root.unmount());
   });
 
-  it('crea una sticky de tareas y la guarda', async () => {
+  it('crea sticky notes sobre la ficha y las guarda', async () => {
     const saved = [];
     const store = { key: 'mem', where: 'browser', load: async () => ({ todos: [{ id: 'x', text: 'Old task', done: false }] }), save: async (d) => saved.push(d) };
     const sheet = derive(braum);
     const { el, root } = render(<Sheet sheet={sheet} portrait={null} onPortrait={() => {}} onToggle={() => {}} notesStore={store} />);
-    const notesTab = [...el.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Notes');
-    await act(async () => notesTab.click());
-    expect(el.querySelector('.sticky__item-text').textContent).toBe('Old task');
+    await act(async () => {});
+    expect(el.querySelector('[role="tab"][aria-selected]')).not.toBeNull();
+    expect([...el.querySelectorAll('[role="tab"]')].some((t) => t.textContent === 'Notes')).toBe(false);
+    expect(el.querySelector('.sticky-layer .sticky__item-text').textContent).toBe('Old task');
 
-    const addList = [...el.querySelectorAll('.notes__toolbar button')].find((b) => b.textContent.includes('To-do'));
+    await act(async () => el.querySelector('.notes-pad__fab').click());
+    const addList = [...el.querySelectorAll('.notes-pad__item')].find((b) => b.textContent.includes('to-do'));
     await act(async () => addList.click());
-    const lists = el.querySelectorAll('.sticky--list');
+    const lists = el.querySelectorAll('.sticky-layer .sticky--list');
     expect(lists).toHaveLength(2);
     const input = lists[1].querySelector('.sticky__add input');
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
@@ -75,9 +77,15 @@ describe('Sheet', () => {
     });
     await act(async () => lists[1].querySelector('.sticky__add').requestSubmit());
     expect(lists[1].querySelector('.sticky__item-text').textContent).toBe('Buy potions');
+
+    const foldButton = lists[1].querySelector('[aria-label="Fold note"]');
+    await act(async () => foldButton.click());
+    expect(el.querySelectorAll('.sticky--folded')).toHaveLength(1);
+
     await act(async () => new Promise((r) => setTimeout(r, 700)));
     const last = saved.at(-1);
     expect(last.stickies).toHaveLength(2);
+    expect(last.stickies[1]).toMatchObject({ anchor: 'page', folded: true });
     expect(last.stickies[1].items[0].text).toBe('Buy potions');
     act(() => root.unmount());
   });

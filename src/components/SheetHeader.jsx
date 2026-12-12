@@ -10,7 +10,7 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
   const image = portrait ?? sheet.img;
 
   return (
-    <header className="sheet-header card reveal" style={{ '--i': 0 }}>
+    <header className="sheet-header card reveal" style={{ '--i': 0 }} data-note-anchor="header">
       <div className="portrait">
         <Tilt>
         <button className="portrait__frame" onClick={() => fileRef.current?.click()} title="Change portrait">

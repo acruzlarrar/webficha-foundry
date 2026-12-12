@@ -45,7 +45,7 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - Retrato propio: pulsa el retrato para subir una imagen. Se guarda redimensionada en el navegador.
 - Tema claro, oscuro o automático.
 - **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
-- **Notes**: tablero de sticky notes por personaje. Notas libres y listas de tareas que se arrastran por la cinta, se despegan, se pegan donde quieras, cambian de color y se tiran a la papelera. **Tidy up** las ordena en columnas.
+- **Sticky notes**: el botón con forma de nota (encima del de dados) crea notas libres y listas de tareas. Se arrastran por la cinta y se pegan en **cualquier parte de la ficha**: sobre las características, junto a los PG, en los márgenes… Cada nota se ancla a la sección donde la sueltas, así sigue en su sitio aunque abras la ficha en el móvil. Se pueden doblar para que no tapen, cambiar de color, ocultar todas o tirarlas a la papelera.
 
 ## Cuentas y base de datos (Supabase)
 

@@ -22,7 +22,7 @@ function write(key, value) {
 export const storage = {
   library: () => read('library', {}),
   saveLibrary: (lib) => write('library', lib),
-  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, ...read('settings', {}) }),
+  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, ...read('settings', {}) }),
   saveSettings: (s) => write('settings', s),
   toggles: (id) => read(`toggles:${id}`, []),
   saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),

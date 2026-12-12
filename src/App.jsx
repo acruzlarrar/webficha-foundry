@@ -359,6 +359,8 @@ export default function App() {
           onPortrait={handlePortrait}
           onToggle={handleToggle}
           notesStore={notesStore}
+          notesVisible={settings.notesVisible}
+          onNotesVisible={(on) => handleSettings({ ...settings, notesVisible: on })}
         />
       )}
 
