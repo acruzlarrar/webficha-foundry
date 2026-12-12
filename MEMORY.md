@@ -133,7 +133,8 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Por debajo de 640 px, el aviso (toast) va a la izquierda y deja libre la columna de los botones de notas y dados.
 
 ### Vista previa en Discord
-- Imagen [public/og-image.png](public/og-image.png) (1200×630) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, usando las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
+- Imagen [public/og-image.jpg](public/og-image.jpg) (1200×630, unos 83 KB) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, con las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
+- Desde el 2026-12-12 el fondo es la biblioteca del modo oscuro (`public/bg/library-2560.webp`, tono girado 25°), con un degradado oscuro a la izquierda para el texto. El recorte va alineado a la derecha para **conservar la firma del artista**. Es JPEG porque con la ilustración un PNG pesaría demasiado; el cambio de nombre (antes `og-image.png`) además obliga a Discord a cargar la nueva.
 - Lema: *"When the DM sleeps, the party keeps plotting."*, adaptado de "Cuando el DM duerme, tú puedes seguir planeando".
 - Discord guarda la vista previa en caché: para ver la nueva, comparte el enlace con `?v=2` o similar.
 

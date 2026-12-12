@@ -1,22 +1,21 @@
-// Genera public/og-image.png, la vista previa que muestran Discord, WhatsApp, etc.
-// Uso: node scripts/og-image.mjs
+// Genera public/og-image.jpg, la vista previa que muestran Discord, WhatsApp, etc.
+// Uso: npm run og-image (después de npm run bg-image si cambia el fondo)
 import fs from 'node:fs';
+import sharp from 'sharp';
 import { Resvg } from '@resvg/resvg-js';
 
 const W = 1200;
 const H = 630;
 const fonts = fs.readdirSync('public/fonts').filter((f) => f.endsWith('.otf')).map((f) => `public/fonts/${f}`);
 
-// Estrellitas fijas (semilla determinista para que el PNG no cambie en cada ejecución).
-let seed = 7;
-const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-const stars = Array.from({ length: 70 }, () => {
-  const x = (rand() * W).toFixed(0);
-  const y = (rand() * H).toFixed(0);
-  const r = (0.6 + rand() * 1.6).toFixed(1);
-  const o = (0.15 + rand() * 0.45).toFixed(2);
-  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6f8" opacity="${o}"/>`;
-}).join('');
+// Fondo: la misma biblioteca del modo oscuro de la web, con el tono llevado hacia el violeta de la paleta.
+// El recorte va alineado a la derecha para conservar la firma del artista (esquina inferior derecha).
+const library = await sharp('public/bg/library-2560.webp')
+  .modulate({ hue: 25, saturation: 0.7, brightness: 0.8 })
+  .resize(W, H, { fit: 'cover', position: 'right' })
+  .jpeg({ quality: 88 })
+  .toBuffer();
+const libraryHref = `data:image/jpeg;base64,${library.toString('base64')}`;
 
 const todo = [
   ['Ask the DM about the map', false],
@@ -26,10 +25,18 @@ const todo = [
 
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#22152c"/>
-      <stop offset="0.55" stop-color="#3f2851"/>
-      <stop offset="1" stop-color="#613f75"/>
+    <!-- oscurece la izquierda (texto) y deja ver la biblioteca a la derecha -->
+    <linearGradient id="shade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1b1322" stop-opacity="0.94"/>
+      <stop offset="0.45" stop-color="#1b1322" stop-opacity="0.8"/>
+      <stop offset="0.75" stop-color="#1b1322" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#1b1322" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1322" stop-opacity="0.35"/>
+      <stop offset="0.3" stop-color="#1b1322" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="#1b1322" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1b1322" stop-opacity="0.45"/>
     </linearGradient>
     <radialGradient id="glowPink" cx="0.5" cy="0.5" r="0.5">
       <stop offset="0" stop-color="#ef798a" stop-opacity="0.45"/>
@@ -48,10 +55,11 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
     </filter>
   </defs>
 
-  <rect width="${W}" height="${H}" fill="url(#bg)"/>
-  <circle cx="1010" cy="120" r="420" fill="url(#glowPink)"/>
-  <circle cx="120" cy="600" r="380" fill="url(#glowBlue)"/>
-  ${stars}
+  <image href="${libraryHref}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${W}" height="${H}" fill="url(#shade)"/>
+  <rect width="${W}" height="${H}" fill="url(#fade)"/>
+  <circle cx="1010" cy="120" r="420" fill="url(#glowPink)" opacity="0.6"/>
+  <circle cx="120" cy="600" r="380" fill="url(#glowBlue)" opacity="0.7"/>
 
   <!-- marco fino -->
   <rect x="28" y="28" width="${W - 56}" height="${H - 56}" rx="22" fill="none" stroke="#e5c3d1" stroke-opacity="0.28" stroke-width="2"/>
@@ -110,5 +118,7 @@ const png = new Resvg(svg, {
   font: { fontFiles: fonts, loadSystemFonts: false, defaultFontFamily: 'Scaly Sans' },
 }).render().asPng();
 
-fs.writeFileSync('public/og-image.png', png);
-console.log(`public/og-image.png (${(png.length / 1024).toFixed(0)} KB)`);
+// Con la ilustración de fondo un PNG pesaría demasiado: JPEG.
+const jpg = await sharp(png).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+fs.writeFileSync('public/og-image.jpg', jpg);
+console.log(`public/og-image.jpg (${(jpg.length / 1024).toFixed(0)} KB)`);
