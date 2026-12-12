@@ -264,6 +264,11 @@ code {
   height: 34px;
 }
 
+.picker__delete:hover {
+  border-color: var(--bubble);
+  color: var(--bubble-ink);
+}
+
 .picker--rename input {
   width: 100%;
   padding: 8px 14px;

@@ -52,6 +52,15 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
   const menuRef = useRef(null);
   const current = entries.find((e) => e.id === currentId);
   const canRename = !!onRename && !!current && (current.source !== 'preset' || current.overridden);
+  const canDelete = current?.source === 'upload' || current?.source === 'cloud';
+
+  const confirmDelete = () => {
+    const question =
+      current.source === 'cloud'
+        ? `Delete "${current.name}" from your profile? Its portrait and sticky notes go with it.`
+        : `Remove "${current.name}" from this browser? Its portrait and sticky notes go with it.`;
+    if (window.confirm(question)) onDelete(current);
+  };
 
   useEffect(() => {
     if (!open) return undefined;
@@ -95,6 +104,11 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
               {canRename && (
                 <button className="icon-button picker__rename" onClick={() => setEditing(true)} aria-label="Rename this sheet" title="Rename">
                   <Icon name="edit" size={17} />
+                </button>
+              )}
+              {canDelete && (
+                <button className="icon-button picker__rename picker__delete" onClick={confirmDelete} aria-label="Delete this sheet" title="Delete">
+                  <Icon name="trash" size={17} />
                 </button>
               )}
             </div>
@@ -148,19 +162,6 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     <small>Dice + half the dice maximum + modifiers</small>
                   </span>
                 </label>
-                {(current?.source === 'upload' || current?.source === 'cloud') && (
-                  <button
-                    className="button button--danger"
-                    onClick={() => {
-                      if (window.confirm(current.source === 'cloud' ? `Delete ${current.name} from your profile?` : `Remove ${current.name} from this browser?`)) {
-                        onDelete(current);
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    <Icon name="trash" size={18} /> Remove this sheet
-                  </button>
-                )}
                 {current?.source === 'preset' && current.overridden && (
                   <button
                     className="button button--ghost"

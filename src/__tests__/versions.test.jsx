@@ -104,10 +104,25 @@ describe('TopBar', () => {
     act(() => root.unmount());
   });
 
-  it('las fichas precargadas sin tocar no se renombran', () => {
+  it('borra la ficha actual tras confirmar', async () => {
+    const onDelete = vi.fn();
+    const entries = [astor('row-1', 'Astor Lautari', DEC_11)];
+    const { el, root } = render(<TopBar {...props} entries={entries} currentId="row-1" onDelete={onDelete} onRename={() => {}} />);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    const button = el.querySelector('[aria-label="Delete this sheet"]');
+    await act(async () => button.click());
+    expect(onDelete).not.toHaveBeenCalled();
+    await act(async () => button.click());
+    expect(onDelete).toHaveBeenCalledWith(entries[0]);
+    confirm.mockRestore();
+    act(() => root.unmount());
+  });
+
+  it('las fichas precargadas sin tocar no se renombran ni se borran', () => {
     const entries = [astor('p', 'Astor', 1, 'preset')];
     const { el, root } = render(<TopBar {...props} entries={entries} currentId="p" onRename={() => {}} />);
     expect(el.querySelector('[aria-label="Rename this sheet"]')).toBeNull();
+    expect(el.querySelector('[aria-label="Delete this sheet"]')).toBeNull();
     act(() => root.unmount());
   });
 });

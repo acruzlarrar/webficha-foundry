@@ -90,7 +90,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ### Varias fichas por personaje
 - Como cada perfil es un personaje, cargar un JSON nuevo ya **no sustituye** al anterior por defecto. Un diálogo ([LoadDialog.jsx](src/components/LoadDialog.jsx)) pide el nombre con el que aparece en la lista (propone "Nombre · fecha" si ya existe) y deja elegir entre quedarse las dos o sustituir una concreta.
 - Una ficha nueva hereda el retrato y los estados de la versión más reciente del mismo personaje; sus notas empiezan vacías. Sustituir conserva retrato, estados y notas.
-- El lápiz junto al selector renombra la ficha actual.
+- El lápiz junto al selector renombra la ficha actual y la papelera la borra (con confirmación; se lleva su retrato y sus notas). Antes el borrado estaba escondido en el menú del engranaje.
 - Cada ficha se identifica por su propio id (fila de Supabase o uuid en el navegador), no por el id de Foundry. En Supabase se quitó `unique (profile, foundry_id)`; los proyectos antiguos necesitan el `alter table` del README.
 
 ### Vista previa en Discord
@@ -121,7 +121,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 129 tests
+npm test           # 130 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 ```
