@@ -5,7 +5,6 @@ import braum from '../../fixtures/braum.json';
 import { derive } from '../lib/foundry/derive.js';
 import Sheet from '../components/Sheet.jsx';
 import { DiceProvider } from '../components/dice/DiceProvider.jsx';
-import Landing from '../components/Landing.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -87,27 +86,6 @@ describe('Sheet', () => {
     expect(last.stickies).toHaveLength(2);
     expect(last.stickies[1]).toMatchObject({ anchor: 'page', folded: true });
     expect(last.stickies[1].items[0].text).toBe('Buy potions');
-    act(() => root.unmount());
-  });
-
-  it('el inicio pide email y permite seguir sin cuenta', () => {
-    let guest = false;
-    const { el, root } = render(<Landing account={{ status: 'signedOut' }} onRefresh={() => {}} onGuest={() => (guest = true)} />);
-    expect(el.querySelector('input[type="email"]')).not.toBeNull();
-    expect(el.querySelector('input[type="password"]')).not.toBeNull();
-    expect(el.textContent).not.toContain('Invite code');
-    const createTab = [...el.querySelectorAll('[role="tab"]')].find((b) => b.textContent === 'Create account');
-    act(() => createTab.click());
-    expect(el.textContent).toContain('Invite code');
-    act(() => el.querySelector('.landing__guest').click());
-    expect(guest).toBe(true);
-    act(() => root.unmount());
-  });
-
-  it('el inicio pide el código de invitación tras entrar', () => {
-    const { el, root } = render(<Landing account={{ status: 'needsInvite', user: { email: 'a@b.c' } }} onRefresh={() => {}} onGuest={() => {}} />);
-    expect(el.textContent).toContain('Join the party');
-    expect(el.textContent).toContain('a@b.c');
     act(() => root.unmount());
   });
 });

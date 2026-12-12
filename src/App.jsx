@@ -8,7 +8,7 @@ import { derive } from './lib/foundry/derive.js';
 import { normalize } from './lib/foundry/normalize.js';
 import { storage } from './lib/app/storage.js';
 import { resizeImage } from './lib/app/image.js';
-import { useAccount } from './lib/app/useAccount.js';
+import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 
@@ -56,8 +56,8 @@ function mergeEntries(presets, personal) {
 }
 
 export default function App() {
-  const [account, refreshAccount] = useAccount();
-  const cloud = account.status === 'ready';
+  const [profile, setProfile] = useState(() => (supabase ? storage.profile() : null));
+  const cloud = !!supabase && !!profile;
   const [presets, setPresets] = useState([]);
   const [library, setLibrary] = useState(() => storage.library());
   const [cloudEntries, setCloudEntries] = useState([]);
@@ -69,16 +69,8 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [guest, setGuest] = useState(() => storage.guest());
 
   useTheme(settings.theme);
-
-  useEffect(() => {
-    if (cloud && guest) {
-      storage.saveGuest(false);
-      setGuest(false);
-    }
-  }, [cloud, guest]);
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });
@@ -97,17 +89,16 @@ export default function App() {
     });
   }, []);
 
-  const userId = account.user?.id;
   const reloadCloud = useCallback(async () => {
     if (!cloud) return;
     try {
-      const { entries, offline: off } = await cloudApi.listCharacters(userId);
+      const { entries, offline: off } = await cloudApi.listCharacters(profile);
       setCloudEntries(entries);
       setOffline(off);
     } catch (e) {
       flash(`Couldn't load your sheets: ${e.message}`, 'error');
     }
-  }, [cloud, userId, flash]);
+  }, [cloud, profile, flash]);
 
   useEffect(() => {
     if (cloud) reloadCloud();
@@ -115,7 +106,7 @@ export default function App() {
   }, [cloud, reloadCloud]);
 
   const entries = useMemo(
-    () => mergeEntries(presets, cloud ? cloudEntries : localEntries(library)),
+    () => (cloud ? mergeEntries([], cloudEntries) : mergeEntries(presets, localEntries(library))),
     [presets, cloud, cloudEntries, library],
   );
 
@@ -161,15 +152,15 @@ export default function App() {
         const last = parsed[parsed.length - 1];
         if (cloud) {
           try {
-            const saved = await Promise.all(parsed.map((p) => cloudApi.saveCharacter(p)));
+            const saved = await Promise.all(parsed.map((p) => cloudApi.saveCharacter(profile, p)));
             setCloudEntries((list) => {
               const ids = new Set(saved.map((s) => s.id));
               return [...list.filter((e) => !ids.has(e.id)), ...saved];
             });
             setCurrentId(last.foundryId);
-            flash(`Saved ${last.name} to your account.`);
+            flash(`Saved ${last.name}.`);
           } catch (e) {
-            errors.push(`Couldn't save to your account: ${e.message}`);
+            errors.push(`Couldn't save: ${e.message}`);
           }
         } else {
           const next = { ...storage.library() };
@@ -245,7 +236,7 @@ export default function App() {
     for (const id of ids) {
       const e = local[id];
       try {
-        const saved = await cloudApi.saveCharacter({ foundryId: id, name: e.name, json: e.json, exportedAt: e.exportedAt });
+        const saved = await cloudApi.saveCharacter(profile, { foundryId: id, name: e.name, json: e.json, exportedAt: e.exportedAt });
         const patch = {};
         const p = storage.portrait(id);
         const t = storage.toggles(id);
@@ -253,7 +244,7 @@ export default function App() {
         if (t.length) patch.toggles = t;
         if (Object.keys(patch).length) await cloudApi.updateCharacter(saved.rowId, patch);
         const notes = storage.notes(id);
-        if (notes && (notes.notes || notes.todos?.length)) await cloudApi.saveNotes(saved.rowId, notes);
+        if (notes && (notes.notes || notes.todos?.length || notes.stickies?.length)) await cloudApi.saveNotes(saved.rowId, notes);
         delete local[id];
         moved++;
       } catch (err) {
@@ -264,14 +255,14 @@ export default function App() {
     storage.saveLibrary(local);
     setLibrary({ ...local });
     await reloadCloud();
-    if (moved) flash(`Moved ${moved} sheet${moved === 1 ? '' : 's'} to your account.`);
+    if (moved) flash(`Moved ${moved} sheet${moved === 1 ? '' : 's'} to your profile.`);
   };
 
   const notesStore = useMemo(() => {
     if (!current) return null;
     if (current.rowId) {
       const rowId = current.rowId;
-      return { key: rowId, where: 'account', load: () => cloudApi.loadNotes(rowId), save: (d) => cloudApi.saveNotes(rowId, d) };
+      return { key: rowId, where: 'profile', load: () => cloudApi.loadNotes(rowId), save: (d) => cloudApi.saveNotes(rowId, d) };
     }
     const id = current.id;
     return { key: id, where: 'browser', load: async () => storage.notes(id), save: async (d) => storage.saveNotes(id, d) };
@@ -316,19 +307,14 @@ export default function App() {
     };
   }, [handleFiles, flash]);
 
-  const showLanding = !guest && ['loading', 'signedOut', 'needsInvite'].includes(account.status);
-  if (showLanding) {
-    return (
-      <Landing
-        account={account}
-        onRefresh={refreshAccount}
-        onGuest={() => {
-          storage.saveGuest(true);
-          setGuest(true);
-        }}
-      />
-    );
-  }
+  const enterProfile = (id) => {
+    storage.saveProfile(id);
+    setCloudEntries([]);
+    setCurrentId(null);
+    setProfile(id);
+  };
+
+  if (supabase && !profile) return <Landing onEnter={enterProfile} />;
 
   return (
     <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })}>
@@ -342,8 +328,11 @@ export default function App() {
         onSettings={handleSettings}
         accountSlot={
           <Account
-            account={account}
-            onRefresh={refreshAccount}
+            profile={profile}
+            onSwitch={() => {
+              storage.saveProfile(null);
+              setProfile(null);
+            }}
             localCount={cloud ? Object.keys(library).length : 0}
             onMigrate={handleMigrate}
             offline={offline}

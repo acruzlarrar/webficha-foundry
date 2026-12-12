@@ -1,14 +1,38 @@
-import { Icon, Divider } from './Icons.jsx';
-import { SignInForm, InviteForm } from './AuthForms.jsx';
+import { useState } from 'react';
+import { Icon } from './Icons.jsx';
+import { profileId, displayName } from '../lib/app/profiles.js';
+import { profileExists } from '../lib/app/cloud.js';
+import { storage } from '../lib/app/storage.js';
 
 const FEATURES = [
   ['d20', 'Roll from your sheet', 'Tap any save, skill or attack and the 3D dice hit the table.'],
   ['feat', 'Always up to date', 'Upload your Foundry export once and open it on any device.'],
-  ['loot', 'Sticky notes', 'Pin to-dos for next session right next to your character.'],
+  ['loot', 'Sticky notes', 'Stick reminders anywhere on your sheet, like on paper.'],
 ];
 
-export default function Landing({ account, onRefresh, onGuest }) {
-  const loading = account.status === 'loading';
+export default function Landing({ onEnter }) {
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const id = profileId(name);
+    if (!id) return;
+    setBusy(true);
+    setError(null);
+    try {
+      if (await profileExists(id)) onEnter(id);
+      else setError("No adventurer by that name in this party. Check the spelling with your DM.");
+    } catch {
+      // Sin conexión: si este dispositivo ya conocía el perfil, se entra con la copia guardada.
+      if (storage.cloudCache(id)) onEnter(id);
+      else setError("Couldn't reach the codex. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <main className="landing">
       <div className="landing__decor" aria-hidden="true">
@@ -18,7 +42,7 @@ export default function Landing({ account, onRefresh, onGuest }) {
           <path d="M3.5 7.3 7.5 15M20.5 7.3 16.5 15M7.5 15 12 21.5 16.5 15" />
         </svg>
         <span className="landing__note landing__note--a">Buy potions!</span>
-        <span className="landing__note landing__note--b">Ask Hilda about the runes</span>
+        <span className="landing__note landing__note--b">Ask about the runes</span>
         <span className="landing__note landing__note--c">nat 20 ✓</span>
       </div>
 
@@ -44,35 +68,28 @@ export default function Landing({ account, onRefresh, onGuest }) {
       </section>
 
       <section className="landing__card card">
-        {loading && (
-          <div className="landing__loading">
-            <Icon name="d20" size={32} className="roll-card__spinner" />
-            <span>Opening the codex…</span>
-          </div>
-        )}
-        {account.status === 'signedOut' && (
-          <>
-            <h2 className="landing__card-title">Welcome, adventurer</h2>
-            <p className="landing__card-sub">Sign in, or create your account with the invite code from your DM.</p>
-            <SignInForm onDone={onRefresh} />
-          </>
-        )}
-        {account.status === 'needsInvite' && (
-          <>
-            <h2 className="landing__card-title">Join the party</h2>
-            <p className="landing__card-sub">One last step: this codex is invite-only.</p>
-            <InviteForm account={account} onJoined={onRefresh} />
-          </>
-        )}
-        {!loading && (
-          <>
-            <Divider />
-            <button className="link-button landing__guest" onClick={onGuest}>
-              Continue without an account
-            </button>
-            <p className="landing__guest-note">Sheets and notes will only be saved on this device.</p>
-          </>
-        )}
+        <h2 className="landing__card-title">Who goes there?</h2>
+        <p className="landing__card-sub">Speak your character's name to open your codex.</p>
+        <form className="auth-form" onSubmit={submit}>
+          <label className="auth-form__field">
+            <span>Character name</span>
+            <input
+              className="landing__name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="off"
+              autoCapitalize="words"
+              spellCheck={false}
+              placeholder="Your character's name"
+              required
+              autoFocus
+            />
+          </label>
+          <button className="button button--accent" type="submit" disabled={busy || !profileId(name)}>
+            {busy ? 'Opening…' : profileId(name) ? `Enter as ${displayName(profileId(name))}` : 'Enter'}
+          </button>
+          {error && <p className="auth-form__message auth-form__message--error">{error}</p>}
+        </form>
       </section>
     </main>
   );

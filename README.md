@@ -5,7 +5,7 @@ Visor de solo lectura para fichas de personaje de **Foundry VTT** (sistema **dnd
 La web carga el `.json` que exporta Foundry y calcula los valores derivados igual que el sistema dnd5e: modificadores, CA, PG máximos, salvaciones, habilidades, ataques, conjuros, usos, carga…
 
 - 100 % estática, sin backend. Se despliega en Vercel.
-- Las fichas se guardan en tu navegador o, si se configura Supabase, en tu cuenta.
+- Las fichas se guardan en tu navegador o, si se configura Supabase, en el perfil de tu personaje.
 - No modifica nada en Foundry.
 
 ## Cómo exportar una ficha desde Foundry
@@ -47,50 +47,42 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
 - **Sticky notes**: el botón con forma de nota (encima del de dados) crea notas libres y listas de tareas. Se arrastran por la cinta y se pegan en **cualquier parte de la ficha**: sobre las características, junto a los PG, en los márgenes… Cada nota se ancla a la sección donde la sueltas, así sigue en su sitio aunque abras la ficha en el móvil. Se pueden doblar para que no tapen, cambiar de color, ocultar todas o tirarlas a la papelera.
 
-## Cuentas y base de datos (Supabase)
+## Perfiles y base de datos (Supabase)
 
-Sin configurar nada, la web guarda las fichas y las notas en el navegador. Si conectas un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador puede entrar con su email y tener sus fichas, retratos, estados simulados y notas en cualquier dispositivo.
+Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador entra escribiendo **el nombre de su personaje** y sus fichas, retratos, estados simulados y notas se guardan en ese perfil, accesibles desde cualquier dispositivo.
 
-- **Acceso**: email y contraseña, sin enviar ningún correo (así no hay límite de envíos).
-- **Privacidad**: cada usuario solo ve y edita lo suyo. Lo garantizan las reglas de seguridad (RLS) de la base de datos, no solo la web.
-- **Invitación**: al crear la cuenta se pide el código de grupo que reparte el DM. Sin él, una cuenta nueva no puede leer ni guardar nada.
+- No hay emails ni contraseñas. La web recuerda el perfil en cada dispositivo; **Switch character** en la barra superior permite cambiarlo.
+- Los nombres válidos no aparecen en la web: solo están en la base de datos (función `profile_exists` de [`supabase/schema.sql`](supabase/schema.sql)). No distingue mayúsculas ni tildes.
+- Ojo: no es un sistema de seguridad. Quien sepa el nombre de un personaje puede abrir su perfil.
 
 ### Puesta en marcha (una vez)
 
-1. Crea un proyecto en [supabase.com](https://supabase.com) (región Europa, por ejemplo `eu-west`).
-2. **SQL Editor → New query**: pega el contenido de [`supabase/schema.sql`](supabase/schema.sql). **Cambia el código de invitación** de la última línea por uno largo y difícil de adivinar, y pulsa **Run**.
-3. **Authentication → Sign In / Providers → Email**: desactiva **Confirm email**. Así no se envía ningún correo al registrarse.
-4. **Project Settings → API**: copia la *Project URL* y la clave *anon public*.
-5. En **Vercel → Project → Settings → Environment Variables** añade:
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. **SQL Editor → New query**: pega [`supabase/schema.sql`](supabase/schema.sql) y pulsa **Run**. Se puede volver a ejecutar, pero **borra las fichas guardadas**.
+3. **Project Settings → API Keys**: copia la *Project URL* y la clave *Publishable* (o *anon public*).
+4. En **Vercel → Project → Settings → Environment Variables** añade, de tipo *Config*, para *Production* y *Preview*:
    - `VITE_SUPABASE_URL` = la Project URL
-   - `VITE_SUPABASE_ANON_KEY` = la clave anon public
+   - `VITE_SUPABASE_ANON_KEY` = la clave publishable
 
-   y vuelve a desplegar. Para desarrollo local, copia `.env.example` como `.env.local` con los mismos valores.
+   y redespliega. Para desarrollo local, copia `.env.example` como `.env.local` con los mismos valores.
 
-La clave *anon* es pública por diseño (va en el navegador). Lo que protege los datos son las reglas RLS del esquema. **Nunca** pongas la clave `service_role` en la web.
+La clave publishable es pública por diseño (va en el navegador). **Nunca** pongas la clave *secret* / `service_role` en la web.
 
-### Para los jugadores
+### Añadir o renombrar personajes
 
-Con Supabase configurado, la web abre con una pantalla de inicio. También se puede seguir sin cuenta (todo queda en ese dispositivo).
-
-1. **Create account**: email, una contraseña de al menos 8 caracteres y el código de invitación del grupo.
-2. Carga tu `.json` de Foundry. Si ya tenías fichas guardadas en ese navegador, **Account → Move … to my account** las sube con su retrato y sus notas.
-
-### Si alguien olvida su contraseña
-
-Sin correo no hay "recuperar contraseña". El DM la cambia desde **SQL Editor**:
+Edita la lista de `profile_exists` y ejecuta solo esa parte en el SQL Editor:
 
 ```sql
-update auth.users
-set encrypted_password = crypt('contraseña-nueva', gen_salt('bf'))
-where email = 'email@del-jugador.com';
+create or replace function public.profile_exists(name text)
+returns boolean
+language sql
+immutable
+as $$
+  select lower(trim(name)) = any (array['hilda', 'braum', 'vanya', 'astor', 'myrrith', 'rynnara', 'dm', 'nuevo']);
+$$;
 ```
 
-### Cambiar el código de invitación
-
-```sql
-update public.app_config set value = 'NUEVO-CODIGO' where key = 'invite_code';
-```
+Para renombrar un perfil que ya tiene fichas, cambia también sus filas: `update public.characters set profile = 'nuevo' where profile = 'viejo';`
 
 ## Desarrollo
 

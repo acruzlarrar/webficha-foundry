@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons.jsx';
-import { SignInForm, InviteForm } from './AuthForms.jsx';
-import { signOut } from '../lib/app/cloud.js';
+import { displayName } from '../lib/app/profiles.js';
 
-export default function Account({ account, onRefresh, localCount, onMigrate, offline }) {
+/** Perfil activo en la barra superior: cambiar de personaje y subir las fichas que había en este navegador. */
+export default function Account({ profile, onSwitch, localCount, onMigrate, offline }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef(null);
@@ -17,8 +17,8 @@ export default function Account({ account, onRefresh, localCount, onMigrate, off
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
 
-  if (account.status === 'disabled') return null;
-  const ready = account.status === 'ready';
+  if (!profile) return null;
+  const name = displayName(profile);
 
   const migrate = async () => {
     setBusy(true);
@@ -32,49 +32,34 @@ export default function Account({ account, onRefresh, localCount, onMigrate, off
   return (
     <div className="menu account" ref={ref}>
       <button
-        className={`button button--ghost account__button ${ready ? 'account__button--on' : ''}`}
+        className="button button--ghost account__button account__button--on"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={ready ? account.user?.email : 'Sign in'}
+        title={`Playing as ${name}`}
       >
-        <Icon name="user" size={18} />
-        <span className="button__label">{ready ? 'Account' : 'Sign in'}</span>
+        <span className="account__initial" aria-hidden="true">
+          {name[0]}
+        </span>
+        <span className="button__label">{name}</span>
         {offline && <span className="account__offline" title="Offline: showing your last saved copy" />}
       </button>
       {open && (
-        <div className="menu__popover account__popover" role="dialog" aria-label="Account">
-          {account.status === 'loading' && <p className="account__text">Checking your session…</p>}
-          {account.status === 'signedOut' && (
-            <>
-              <span className="account__title">Sign in</span>
-              <SignInForm intro="Keep your sheets and notes in your account and open them on any device." onDone={onRefresh} />
-            </>
-          )}
-          {account.status === 'needsInvite' && (
-            <>
-              <span className="account__title">Join the party</span>
-              <InviteForm account={account} onJoined={onRefresh} />
-            </>
-          )}
-          {ready && (
-            <div className="auth-form">
-              <span className="account__title">Your account</span>
-              <p className="account__text">
-                {account.user?.email}
-                <br />
-                Your sheets, portraits and notes are private and synced to this account.
-                {offline && ' You are offline right now, so you are seeing your last saved copy.'}
-              </p>
-              {localCount > 0 && (
-                <button className="button button--accent" disabled={busy} onClick={migrate}>
-                  {busy ? 'Moving…' : `Move ${localCount} sheet${localCount === 1 ? '' : 's'} from this browser to my account`}
-                </button>
-              )}
-              <button className="button button--ghost" onClick={() => signOut()}>
-                Sign out
+        <div className="menu__popover account__popover" role="dialog" aria-label="Profile">
+          <div className="auth-form">
+            <span className="account__title">{name}</span>
+            <p className="account__text">
+              Your sheets, portraits and notes are saved to the {name} profile and open on any device where you enter this name.
+              {offline && ' You are offline right now, so you are seeing your last saved copy.'}
+            </p>
+            {localCount > 0 && (
+              <button className="button button--accent" disabled={busy} onClick={migrate}>
+                {busy ? 'Moving…' : `Move ${localCount} sheet${localCount === 1 ? '' : 's'} from this browser to ${name}`}
               </button>
-            </div>
-          )}
+            )}
+            <button className="button button--ghost" onClick={onSwitch}>
+              <Icon name="user" size={16} /> Switch character
+            </button>
+          </div>
         </div>
       )}
     </div>

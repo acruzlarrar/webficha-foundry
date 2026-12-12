@@ -402,8 +402,8 @@ export default function StickyLayer({ notesStore, visible, onVisible }) {
                 ? "Couldn't save — check your connection"
                 : status === 'saving'
                   ? 'Saving…'
-                  : notesStore.where === 'account'
-                    ? 'Saved to your account'
+                  : notesStore.where === 'profile'
+                    ? 'Saved to your profile'
                     : 'Saved on this device'}
             </span>
             <span className="notes-pad__hint">Drag a note by its tape and stick it anywhere on the sheet.</span>

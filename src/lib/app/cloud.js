@@ -5,14 +5,10 @@ const fail = (error) => {
   if (error) throw new Error(error.message);
 };
 
-export async function isMember() {
-  const { data, error } = await supabase.rpc('is_member');
-  fail(error);
-  return !!data;
-}
+const COLUMNS = 'id, foundry_id, name, data, exported_at, portrait, toggles';
 
-export async function redeemInvite(code) {
-  const { data, error } = await supabase.rpc('redeem_invite', { code });
+export async function profileExists(id) {
+  const { data, error } = await supabase.rpc('profile_exists', { name: id });
   fail(error);
   return !!data;
 }
@@ -28,32 +24,29 @@ const toEntry = (row) => ({
   source: 'cloud',
 });
 
-/** Fichas del usuario. Si no hay conexión, devuelve la última copia guardada en el navegador. */
-export async function listCharacters(userId) {
+/** Fichas de un perfil. Si no hay conexión, devuelve la última copia guardada en el navegador. */
+export async function listCharacters(profile) {
   try {
-    const { data, error } = await supabase
-      .from('characters')
-      .select('id, foundry_id, name, data, exported_at, portrait, toggles')
-      .order('name');
+    const { data, error } = await supabase.from('characters').select(COLUMNS).eq('profile', profile).order('name');
     fail(error);
     const entries = data.map(toEntry);
-    storage.saveCloudCache(userId, entries);
+    storage.saveCloudCache(profile, entries);
     return { entries, offline: false };
   } catch (err) {
-    const cached = storage.cloudCache(userId);
+    const cached = storage.cloudCache(profile);
     if (cached) return { entries: cached, offline: true };
     throw err;
   }
 }
 
-export async function saveCharacter({ foundryId, name, json, exportedAt }) {
+export async function saveCharacter(profile, { foundryId, name, json, exportedAt }) {
   const { data, error } = await supabase
     .from('characters')
     .upsert(
-      { foundry_id: foundryId, name, data: json, exported_at: exportedAt ? new Date(exportedAt).toISOString() : null },
-      { onConflict: 'owner,foundry_id' },
+      { profile, foundry_id: foundryId, name, data: json, exported_at: exportedAt ? new Date(exportedAt).toISOString() : null },
+      { onConflict: 'profile,foundry_id' },
     )
-    .select('id, foundry_id, name, data, exported_at, portrait, toggles')
+    .select(COLUMNS)
     .single();
   fail(error);
   return toEntry(data);
@@ -79,34 +72,3 @@ export async function saveNotes(rowId, notes) {
   const { error } = await supabase.from('notes').upsert({ character_id: rowId, data: notes }, { onConflict: 'character_id' });
   fail(error);
 }
-
-const AUTH_ERRORS = [
-  [/invalid login credentials/i, 'Wrong email or password.'],
-  [/already registered|already exists/i, 'That email already has an account. Sign in instead.'],
-  [/password should be at least|weak password/i, 'Choose a longer password (at least 8 characters).'],
-  [/email not confirmed/i, 'This account is waiting for email confirmation. Ask your DM to turn off "Confirm email" in Supabase.'],
-  [/rate limit/i, 'Too many attempts. Wait a minute and try again.'],
-];
-
-const authFail = (error) => {
-  if (!error) return;
-  const match = AUTH_ERRORS.find(([re]) => re.test(error.message));
-  throw new Error(match ? match[1] : error.message);
-};
-
-export async function signIn(email, password) {
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  authFail(error);
-}
-
-/** Crea la cuenta y canjea el código de invitación. Requiere "Confirm email" desactivado en Supabase. */
-export async function signUp(email, password, code) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
-  authFail(error);
-  if (!data.session) {
-    throw new Error('Account created, but it needs email confirmation. Ask your DM to turn off "Confirm email" in Supabase.');
-  }
-  return redeemInvite(code);
-}
-
-export const signOut = () => supabase.auth.signOut();

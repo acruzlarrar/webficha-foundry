@@ -1,74 +1,46 @@
--- Character Codex · esquema de Supabase
+-- Character Codex · esquema de Supabase (perfiles fijos, sin cuentas)
 -- Pégalo entero en Supabase → SQL Editor → New query → Run.
--- Antes de ejecutarlo, cambia el código de invitación de la última línea.
+-- Es seguro ejecutarlo varias veces. Borra las tablas del sistema anterior de cuentas (members, app_config).
 
--- Miembros del grupo: solo quien canjea el código de invitación puede usar la base de datos.
-create table if not exists public.members (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  joined_at timestamptz not null default now()
-);
+drop table if exists public.notes cascade;
+drop table if exists public.characters cascade;
+drop table if exists public.members cascade;
+drop table if exists public.app_config cascade;
+drop function if exists public.is_member();
+drop function if exists public.redeem_invite(text);
 
--- Configuración privada (código de invitación). Nadie puede leerla desde la web.
-create table if not exists public.app_config (
-  key text primary key,
-  value text not null
-);
+-- Los perfiles del grupo: se entra escribiendo el nombre del personaje (sin mayúsculas ni tildes).
+-- La lista solo vive aquí, así no aparece en el código público de la web.
+-- Para añadir o renombrar uno, cambia la lista y vuelve a ejecutar solo esta función.
+create or replace function public.profile_exists(name text)
+returns boolean
+language sql
+immutable
+as $$
+  select lower(trim(name)) = any (array['hilda', 'braum', 'vanya', 'astor', 'myrrith', 'rynnara', 'dm']);
+$$;
 
-create table if not exists public.characters (
+create table public.characters (
   id uuid primary key default gen_random_uuid(),
-  owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  profile text not null check (public.profile_exists(profile)),
   foundry_id text not null,
   name text not null,
-  data jsonb not null,
+  data jsonb not null check (octet_length(data::text) < 3000000),
   exported_at timestamptz,
-  portrait text,
+  portrait text check (portrait is null or length(portrait) < 600000),
   toggles jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (owner, foundry_id)
+  unique (profile, foundry_id)
 );
 
-create table if not exists public.notes (
+create table public.notes (
   character_id uuid primary key references public.characters (id) on delete cascade,
-  owner uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  data jsonb not null default '{}'::jsonb,
+  data jsonb not null default '{}'::jsonb check (octet_length(data::text) < 500000),
   updated_at timestamptz not null default now()
 );
 
-create index if not exists characters_owner_idx on public.characters (owner);
-
--- ¿El usuario actual es miembro del grupo?
-create or replace function public.is_member()
-returns boolean
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select exists (select 1 from public.members where user_id = auth.uid());
-$$;
-
--- Canjea el código de invitación. Devuelve true si el usuario queda dentro del grupo.
-create or replace function public.redeem_invite(code text)
-returns boolean
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if auth.uid() is null then
-    return false;
-  end if;
-  if exists (select 1 from public.members where user_id = auth.uid()) then
-    return true;
-  end if;
-  if exists (select 1 from public.app_config where key = 'invite_code' and value = trim(code)) then
-    insert into public.members (user_id) values (auth.uid()) on conflict do nothing;
-    return true;
-  end if;
-  return false;
-end;
-$$;
+create index characters_profile_idx on public.characters (profile);
 
 create or replace function public.touch_updated_at()
 returns trigger
@@ -80,54 +52,20 @@ begin
 end;
 $$;
 
-drop trigger if exists characters_touch on public.characters;
 create trigger characters_touch before update on public.characters
   for each row execute function public.touch_updated_at();
-
-drop trigger if exists notes_touch on public.notes;
 create trigger notes_touch before update on public.notes
   for each row execute function public.touch_updated_at();
 
--- Seguridad: cada usuario solo ve y modifica lo suyo, y solo si es miembro.
-alter table public.members enable row level security;
-alter table public.app_config enable row level security;
+-- Sin cuentas: la web (clave pública) puede leer y escribir. Los CHECK de arriba limitan perfiles y tamaños.
 alter table public.characters enable row level security;
 alter table public.notes enable row level security;
 
-drop policy if exists "members: read own" on public.members;
-create policy "members: read own" on public.members
-  for select using (user_id = auth.uid());
+create policy "characters: open to the app" on public.characters
+  for all to anon, authenticated using (true) with check (true);
+create policy "notes: open to the app" on public.notes
+  for all to anon, authenticated using (true) with check (true);
 
-drop policy if exists "characters: own" on public.characters;
-create policy "characters: own" on public.characters
-  for all using (owner = auth.uid() and public.is_member())
-  with check (owner = auth.uid() and public.is_member());
-
-drop policy if exists "notes: own" on public.notes;
-create policy "notes: own" on public.notes
-  for all using (owner = auth.uid() and public.is_member())
-  with check (
-    owner = auth.uid()
-    and public.is_member()
-    and exists (select 1 from public.characters c where c.id = character_id and c.owner = auth.uid())
-  );
-
--- app_config no tiene políticas: con RLS activado nadie puede leerla desde la web.
-
--- Permisos de tabla para usuarios con sesión (las políticas RLS de arriba siguen decidiendo qué filas ven).
--- Algunos proyectos nuevos de Supabase no los conceden por defecto.
-grant usage on schema public to authenticated;
-grant select, insert, update, delete on public.characters to authenticated;
-grant select, insert, update, delete on public.notes to authenticated;
-grant select on public.members to authenticated;
-revoke all on public.characters, public.notes, public.members, public.app_config from anon;
-
--- Postgres da EXECUTE a PUBLIC por defecto: se quita y se concede solo a usuarios con sesión.
-revoke execute on function public.is_member() from public, anon;
-revoke execute on function public.redeem_invite(text) from public, anon;
-grant execute on function public.is_member() to authenticated;
-grant execute on function public.redeem_invite(text) to authenticated;
-
--- ⚠️ Cambia este código antes de ejecutar (y repártelo solo entre tu grupo).
-insert into public.app_config (key, value) values ('invite_code', 'CAMBIA-ESTE-CODIGO')
-  on conflict (key) do update set value = excluded.value;
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.characters, public.notes to anon, authenticated;
+grant execute on function public.profile_exists(text) to anon, authenticated;
