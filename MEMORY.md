@@ -46,7 +46,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `70ce343` | Arreglo 4: "Constitution" ya no se corta en las salvaciones |
 | `b90400b` | Arreglo 5: barra superior en móvil estrecho (selector en segunda fila) |
 | `0f8259b` | Arreglo 6: el aviso en móvil no tapa los botones flotantes |
-| (siguiente) | Fondo de biblioteca en modo oscuro, desactivable en ajustes |
+| `b68ae11` | Fondo de biblioteca en modo oscuro, desactivable en ajustes |
 
 ## Decisiones y por qué
 
@@ -173,7 +173,7 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 
 ## Pendiente o por decidir
 
-- **Aplicar en Supabase** `migrations/002_private_access.sql` y después `setup-secrets.sql` con el código del grupo y los 7 perfiles. Luego repartir el código al grupo y hacer la comprobación con `curl` del README.
+- Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
 - Fondo: confirmar si la imagen es propia o se tiene permiso del autor (para recortar o no su firma) y añadir el crédito del artista.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.
