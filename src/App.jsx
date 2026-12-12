@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import Sheet from './components/Sheet.jsx';
+import Account from './components/Account.jsx';
 import { Icon, Divider } from './components/Icons.jsx';
 import { derive } from './lib/foundry/derive.js';
 import { normalize } from './lib/foundry/normalize.js';
 import { storage } from './lib/app/storage.js';
 import { resizeImage } from './lib/app/image.js';
+import { useAccount } from './lib/app/useAccount.js';
+import * as cloudApi from './lib/app/cloud.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 
 const BASE = import.meta.env.BASE_URL;
@@ -37,56 +40,36 @@ function useTheme(theme) {
   }, [theme]);
 }
 
+const localEntries = (library) =>
+  Object.entries(library).map(([id, e]) => ({ id, name: e.name, json: e.json, exportedAt: e.exportedAt, source: 'upload' }));
+
+// Una ficha propia con el mismo id que una precargada la sustituye si es más reciente.
+function mergeEntries(presets, personal) {
+  const map = new Map(presets.map((p) => [p.id, p]));
+  for (const entry of personal) {
+    const preset = map.get(entry.id);
+    if (!preset) map.set(entry.id, entry);
+    else if ((entry.exportedAt ?? 0) >= (preset.exportedAt ?? 0)) map.set(entry.id, { ...entry, source: 'preset', overridden: true });
+  }
+  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
 export default function App() {
+  const [account, refreshAccount] = useAccount();
+  const cloud = account.status === 'ready';
   const [presets, setPresets] = useState([]);
   const [library, setLibrary] = useState(() => storage.library());
+  const [cloudEntries, setCloudEntries] = useState([]);
+  const [offline, setOffline] = useState(false);
   const [currentId, setCurrentId] = useState(() => storage.lastId());
   const [settings, setSettings] = useState(() => storage.settings());
-  const [toggles, setToggles] = useState([]);
-  const [portrait, setPortrait] = useState(null);
+  const [localToggles, setLocalToggles] = useState([]);
+  const [localPortrait, setLocalPortrait] = useState(null);
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useTheme(settings.theme);
-
-  useEffect(() => {
-    loadPresets().then((list) => {
-      setPresets(list);
-      setLoading(false);
-    });
-  }, []);
-
-  // Una ficha subida con el mismo id que una precargada la sustituye si es más reciente.
-  const entries = useMemo(() => {
-    const map = new Map();
-    for (const p of presets) map.set(p.id, p);
-    for (const [id, entry] of Object.entries(library)) {
-      const preset = map.get(id);
-      const uploaded = { id, name: entry.name, json: entry.json, exportedAt: entry.exportedAt, source: 'upload' };
-      if (!preset) map.set(id, uploaded);
-      else if ((entry.exportedAt ?? 0) >= (preset.exportedAt ?? 0)) map.set(id, { ...uploaded, source: 'preset', overridden: true });
-    }
-    return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  }, [presets, library]);
-
-  const current = entries.find((e) => e.id === currentId) ?? entries[0] ?? null;
-
-  useEffect(() => {
-    if (!current) return;
-    storage.saveLastId(current.id);
-    setToggles(storage.toggles(current.id));
-    setPortrait(storage.portrait(current.id));
-  }, [current?.id]);
-
-  const { sheet, error } = useMemo(() => {
-    if (!current) return { sheet: null, error: null };
-    try {
-      return { sheet: derive(current.json, { activeToggles: toggles, houseCrit: settings.houseCrit }), error: null };
-    } catch (e) {
-      return { sheet: null, error: e.message };
-    }
-  }, [current, toggles, settings.houseCrit]);
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });
@@ -98,68 +81,192 @@ export default function App() {
     return () => clearTimeout(t);
   }, [notice]);
 
+  useEffect(() => {
+    loadPresets().then((list) => {
+      setPresets(list);
+      setLoading(false);
+    });
+  }, []);
+
+  const userId = account.user?.id;
+  const reloadCloud = useCallback(async () => {
+    if (!cloud) return;
+    try {
+      const { entries, offline: off } = await cloudApi.listCharacters(userId);
+      setCloudEntries(entries);
+      setOffline(off);
+    } catch (e) {
+      flash(`Couldn't load your sheets: ${e.message}`, 'error');
+    }
+  }, [cloud, userId, flash]);
+
+  useEffect(() => {
+    if (cloud) reloadCloud();
+    else setCloudEntries([]);
+  }, [cloud, reloadCloud]);
+
+  const entries = useMemo(
+    () => mergeEntries(presets, cloud ? cloudEntries : localEntries(library)),
+    [presets, cloud, cloudEntries, library],
+  );
+
+  const current = entries.find((e) => e.id === currentId) ?? entries[0] ?? null;
+  const inCloud = !!current?.rowId;
+
+  useEffect(() => {
+    if (!current) return;
+    storage.saveLastId(current.id);
+    setLocalToggles(storage.toggles(current.id));
+    setLocalPortrait(storage.portrait(current.id));
+  }, [current?.id]);
+
+  const toggles = inCloud ? current.toggles : localToggles;
+  const portrait = inCloud ? current.portrait : localPortrait;
+
+  const { sheet, error } = useMemo(() => {
+    if (!current) return { sheet: null, error: null };
+    try {
+      return { sheet: derive(current.json, { activeToggles: toggles, houseCrit: settings.houseCrit }), error: null };
+    } catch (e) {
+      return { sheet: null, error: e.message };
+    }
+  }, [current?.json, toggles, settings.houseCrit]);
+
+  const patchCloudEntry = (rowId, patch) =>
+    setCloudEntries((list) => list.map((e) => (e.rowId === rowId ? { ...e, ...patch } : e)));
+
   const handleFiles = useCallback(
     async (files) => {
-      const next = { ...storage.library() };
-      let lastId = null;
+      const parsed = [];
       const errors = [];
       for (const file of files) {
         try {
           const text = await file.text();
           const actor = normalize(text);
-          next[actor.id] = { name: actor.name, json: JSON.parse(text), exportedAt: actor.exportedAt, addedAt: Date.now() };
-          lastId = actor.id;
+          parsed.push({ foundryId: actor.id, name: actor.name, json: JSON.parse(text), exportedAt: actor.exportedAt });
         } catch (e) {
           errors.push(`${file.name}: ${e.message}`);
         }
       }
-      if (lastId) {
-        if (!storage.saveLibrary(next)) {
-          flash('Not enough browser storage to save this sheet. Delete one you no longer use.', 'error');
+      if (parsed.length) {
+        const last = parsed[parsed.length - 1];
+        if (cloud) {
+          try {
+            const saved = await Promise.all(parsed.map((p) => cloudApi.saveCharacter(p)));
+            setCloudEntries((list) => {
+              const ids = new Set(saved.map((s) => s.id));
+              return [...list.filter((e) => !ids.has(e.id)), ...saved];
+            });
+            setCurrentId(last.foundryId);
+            flash(`Saved ${last.name} to your account.`);
+          } catch (e) {
+            errors.push(`Couldn't save to your account: ${e.message}`);
+          }
         } else {
-          setLibrary(next);
-          setCurrentId(lastId);
-          flash(`Loaded ${next[lastId].name}.`);
+          const next = { ...storage.library() };
+          for (const p of parsed) next[p.foundryId] = { name: p.name, json: p.json, exportedAt: p.exportedAt, addedAt: Date.now() };
+          if (!storage.saveLibrary(next)) {
+            errors.push('Not enough browser storage to save this sheet. Delete one you no longer use.');
+          } else {
+            setLibrary(next);
+            setCurrentId(last.foundryId);
+            flash(`Loaded ${last.name}.`);
+          }
         }
       }
       if (errors.length) flash(errors.join(' · '), 'error');
     },
-    [flash],
+    [cloud, flash],
   );
 
-  const handleDelete = (id) => {
-    const next = { ...storage.library() };
-    delete next[id];
-    storage.saveLibrary(next);
-    setLibrary(next);
-    if (!presets.some((p) => p.id === id)) {
-      storage.saveToggles(id, []);
-      storage.savePortrait(id, null);
-      storage.saveNotes(id, null);
+  const handleDelete = async (entry) => {
+    if (entry.rowId) {
+      try {
+        await cloudApi.deleteCharacter(entry.rowId);
+        setCloudEntries((list) => list.filter((e) => e.rowId !== entry.rowId));
+      } catch (e) {
+        flash(`Couldn't delete: ${e.message}`, 'error');
+        return;
+      }
+    } else {
+      const next = { ...storage.library() };
+      delete next[entry.id];
+      storage.saveLibrary(next);
+      setLibrary(next);
+    }
+    if (!presets.some((p) => p.id === entry.id)) {
+      storage.saveToggles(entry.id, []);
+      storage.savePortrait(entry.id, null);
+      storage.saveNotes(entry.id, null);
       setCurrentId(null);
     }
   };
 
   const handleToggle = (id) => {
     const next = toggles.includes(id) ? toggles.filter((t) => t !== id) : [...toggles, id];
-    setToggles(next);
-    storage.saveToggles(current.id, next);
+    if (inCloud) {
+      patchCloudEntry(current.rowId, { toggles: next });
+      cloudApi.updateCharacter(current.rowId, { toggles: next }).catch((e) => flash(e.message, 'error'));
+    } else {
+      setLocalToggles(next);
+      storage.saveToggles(current.id, next);
+    }
   };
 
   const handlePortrait = async (file) => {
-    if (!file) {
-      storage.savePortrait(current.id, null);
-      setPortrait(null);
-      return;
-    }
     try {
-      const dataUrl = await resizeImage(file, 400);
-      if (!storage.savePortrait(current.id, dataUrl)) throw new Error('Not enough storage to save the portrait.');
-      setPortrait(dataUrl);
+      const dataUrl = file ? await resizeImage(file, 400) : null;
+      if (inCloud) {
+        await cloudApi.updateCharacter(current.rowId, { portrait: dataUrl });
+        patchCloudEntry(current.rowId, { portrait: dataUrl });
+      } else {
+        if (!storage.savePortrait(current.id, dataUrl)) throw new Error('Not enough storage to save the portrait.');
+        setLocalPortrait(dataUrl);
+      }
     } catch (e) {
       flash(e.message, 'error');
     }
   };
+
+  // Pasa a la cuenta las fichas que había en este navegador, con su retrato, estados y notas.
+  const handleMigrate = async () => {
+    const local = storage.library();
+    const ids = Object.keys(local);
+    let moved = 0;
+    for (const id of ids) {
+      const e = local[id];
+      try {
+        const saved = await cloudApi.saveCharacter({ foundryId: id, name: e.name, json: e.json, exportedAt: e.exportedAt });
+        const patch = {};
+        const p = storage.portrait(id);
+        const t = storage.toggles(id);
+        if (p) patch.portrait = p;
+        if (t.length) patch.toggles = t;
+        if (Object.keys(patch).length) await cloudApi.updateCharacter(saved.rowId, patch);
+        const notes = storage.notes(id);
+        if (notes && (notes.notes || notes.todos?.length)) await cloudApi.saveNotes(saved.rowId, notes);
+        delete local[id];
+        moved++;
+      } catch (err) {
+        flash(`Couldn't move ${e.name}: ${err.message}`, 'error');
+        break;
+      }
+    }
+    storage.saveLibrary(local);
+    setLibrary({ ...local });
+    await reloadCloud();
+    if (moved) flash(`Moved ${moved} sheet${moved === 1 ? '' : 's'} to your account.`);
+  };
+
+  const notesStore = useMemo(() => {
+    if (!current) return null;
+    if (current.rowId) {
+      const rowId = current.rowId;
+      return { key: rowId, where: 'account', load: () => cloudApi.loadNotes(rowId), save: (d) => cloudApi.saveNotes(rowId, d) };
+    }
+    const id = current.id;
+    return { key: id, where: 'browser', load: async () => storage.notes(id), save: async (d) => storage.saveNotes(id, d) };
+  }, [current?.rowId, current?.id]);
 
   const handleSettings = (s) => {
     setSettings(s);
@@ -210,9 +317,27 @@ export default function App() {
         onDelete={handleDelete}
         settings={settings}
         onSettings={handleSettings}
+        accountSlot={
+          <Account
+            account={account}
+            onRefresh={refreshAccount}
+            localCount={cloud ? Object.keys(library).length : 0}
+            onMigrate={handleMigrate}
+            offline={offline}
+          />
+        }
       />
 
-      {sheet && <Sheet key={sheet.id} sheet={sheet} portrait={portrait} onPortrait={handlePortrait} onToggle={handleToggle} />}
+      {sheet && (
+        <Sheet
+          key={sheet.id}
+          sheet={sheet}
+          portrait={portrait}
+          onPortrait={handlePortrait}
+          onToggle={handleToggle}
+          notesStore={notesStore}
+        />
+      )}
 
       {error && (
         <div className="empty-state card">

@@ -7,7 +7,7 @@ const THEMES = [
   ['dark', 'Dark'],
 ];
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, settings, onSettings }) {
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, settings, onSettings, accountSlot }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const menuRef = useRef(null);
@@ -37,7 +37,7 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
               {entries.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.name}
-                  {e.source === 'preset' ? '' : ' (uploaded)'}
+                  {e.source === 'upload' ? ' (this browser)' : ''}
                 </option>
               ))}
             </select>
@@ -60,6 +60,7 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
               e.target.value = '';
             }}
           />
+          {accountSlot}
           <div className="menu" ref={menuRef}>
             <button className="icon-button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Settings">
               <Icon name="settings" />
@@ -91,12 +92,12 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     <small>Dice + half the dice maximum + modifiers</small>
                   </span>
                 </label>
-                {current?.source === 'upload' && (
+                {(current?.source === 'upload' || current?.source === 'cloud') && (
                   <button
                     className="button button--danger"
                     onClick={() => {
-                      if (window.confirm(`Remove ${current.name} from this browser?`)) {
-                        onDelete(current.id);
+                      if (window.confirm(current.source === 'cloud' ? `Delete ${current.name} from your account?` : `Remove ${current.name} from this browser?`)) {
+                        onDelete(current);
                         setOpen(false);
                       }
                     }}
@@ -108,7 +109,7 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                   <button
                     className="button button--ghost"
                     onClick={() => {
-                      onDelete(current.id);
+                      onDelete(current);
                       setOpen(false);
                     }}
                   >

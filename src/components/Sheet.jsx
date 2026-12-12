@@ -34,15 +34,16 @@ function StateToggles({ toggles, onToggle }) {
   );
 }
 
-export default function Sheet({ sheet, portrait, onPortrait, onToggle }) {
+export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStore }) {
   const [tab, setTab] = useState('attacks');
   const [detail, setDetail] = useState(null);
-  const Active = TABS.find(([key]) => key === tab)[2];
+  const tabs = notesStore ? TABS : TABS.filter(([key]) => key !== 'notes');
+  const Active = (tabs.find(([key]) => key === tab) ?? tabs[0])[2];
   const [navRef, indicator] = useSlidingIndicator(tab);
-  const index = TABS.findIndex(([key]) => key === tab);
+  const index = tabs.findIndex(([key]) => key === tab);
   const swipe = useSwipe(
-    () => setTab(TABS[Math.min(TABS.length - 1, index + 1)][0]),
-    () => setTab(TABS[Math.max(0, index - 1)][0]),
+    () => setTab(tabs[Math.min(tabs.length - 1, index + 1)][0]),
+    () => setTab(tabs[Math.max(0, index - 1)][0]),
   );
   const anyActive = sheet.toggles.some((t) => t.active);
 
@@ -63,7 +64,7 @@ export default function Sheet({ sheet, portrait, onPortrait, onToggle }) {
           <section className="card tabs-card reveal" style={{ '--i': 2 }}>
             <nav className="tabs" role="tablist" ref={navRef}>
               <span className="tabs__indicator" style={indicator} aria-hidden="true" />
-              {TABS.map(([key, labelText]) => (
+              {tabs.map(([key, labelText]) => (
                 <button
                   key={key}
                   role="tab"
@@ -77,7 +78,7 @@ export default function Sheet({ sheet, portrait, onPortrait, onToggle }) {
             </nav>
             <div className="tab-swipe" {...swipe}>
               <div key={tab} className="tab-enter">
-                <Active sheet={sheet} onOpen={setDetail} />
+                <Active sheet={sheet} onOpen={setDetail} notesStore={notesStore} />
               </div>
             </div>
           </section>

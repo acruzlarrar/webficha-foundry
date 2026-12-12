@@ -30,6 +30,8 @@ export const storage = {
   savePortrait: (id, dataUrl) => write(`portrait:${id}`, dataUrl),
   notes: (id) => read(`notes:${id}`, {}),
   saveNotes: (id, data) => write(`notes:${id}`, data),
+  cloudCache: (userId) => read(`cloud:${userId}`, null),
+  saveCloudCache: (userId, entries) => write(`cloud:${userId}`, entries),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };

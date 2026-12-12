@@ -52,4 +52,24 @@ describe('Sheet', () => {
     expect(el.querySelector('.roll-card').textContent).toContain('Damage');
     act(() => root.unmount());
   });
+
+  it('guarda tareas en la pestaña de notas', async () => {
+    const saved = [];
+    const store = { key: 'mem', where: 'browser', load: async () => ({}), save: async (d) => saved.push(d) };
+    const sheet = derive(braum);
+    const { el, root } = render(<Sheet sheet={sheet} portrait={null} onPortrait={() => {}} onToggle={() => {}} notesStore={store} />);
+    const notesTab = [...el.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Notes');
+    await act(async () => notesTab.click());
+    const input = el.querySelector('.todo-add input');
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    await act(async () => {
+      setValue.call(input, 'Buy potions');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => el.querySelector('.todo-add').requestSubmit());
+    expect(el.querySelector('.todo__text').textContent).toBe('Buy potions');
+    await act(async () => new Promise((r) => setTimeout(r, 700)));
+    expect(saved.at(-1).todos[0].text).toBe('Buy potions');
+    act(() => root.unmount());
+  });
 });

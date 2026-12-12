@@ -3109,3 +3109,83 @@ button.panel-roll:hover {
   font-size: 0.8rem;
   color: var(--ink-faint);
 }
+
+/* ---------- Account ---------- */
+.account__button {
+  position: relative;
+  max-width: 180px;
+}
+
+.account__button--on {
+  border-color: color-mix(in srgb, var(--glaucous) 60%, var(--line-strong));
+}
+
+.account__offline {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bubble);
+}
+
+.account__popover {
+  width: min(320px, calc(100vw - 32px));
+}
+
+.account__form {
+  display: grid;
+  gap: 10px;
+}
+
+.account__title {
+  font-family: var(--font-name);
+  font-weight: 700;
+  font-size: 1.5rem;
+  color: var(--heading);
+}
+
+.account__text {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.account__form input {
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+}
+
+.account__form input:focus {
+  outline: none;
+  border-color: var(--glaucous);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--glaucous) 18%, transparent);
+}
+
+.account__message {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.account__message--ok {
+  color: var(--glaucous-ink);
+}
+
+.account__message--error,
+.notes__meta--error {
+  color: var(--bubble-ink);
+}
+
+@media (max-width: 520px) {
+  .account__popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 62px;
+    width: auto;
+  }
+}

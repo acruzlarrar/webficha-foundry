@@ -5,7 +5,7 @@ Visor de solo lectura para fichas de personaje de **Foundry VTT** (sistema **dnd
 La web carga el `.json` que exporta Foundry y calcula los valores derivados igual que el sistema dnd5e: modificadores, CA, PG máximos, salvaciones, habilidades, ataques, conjuros, usos, carga…
 
 - 100 % estática, sin backend. Se despliega en Vercel.
-- Las fichas que subes se guardan solo en tu navegador (`localStorage`).
+- Las fichas se guardan en tu navegador o, si se configura Supabase, en tu cuenta.
 - No modifica nada en Foundry.
 
 ## Cómo exportar una ficha desde Foundry
@@ -44,6 +44,40 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - **House rule critical**: junto al daño se muestra el crítico (dados + mitad del máximo de los dados + modificadores). Se desactiva en Settings.
 - Retrato propio: pulsa el retrato para subir una imagen. Se guarda redimensionada en el navegador.
 - Tema claro, oscuro o automático.
+- **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
+- **Notes**: lista de tareas "For next session" y notas libres por personaje.
+
+## Cuentas y base de datos (Supabase)
+
+Sin configurar nada, la web guarda las fichas y las notas en el navegador. Si conectas un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador puede entrar con su email y tener sus fichas, retratos, estados simulados y notas en cualquier dispositivo.
+
+- **Acceso**: enlace mágico por email, sin contraseñas.
+- **Privacidad**: cada usuario solo ve y edita lo suyo. Lo garantizan las reglas de seguridad (RLS) de la base de datos, no solo la web.
+- **Invitación**: para usar la base de datos hay que canjear un código de grupo que reparte el DM. Sin él, una cuenta nueva no puede leer ni guardar nada.
+
+### Puesta en marcha (una vez)
+
+1. Crea un proyecto en [supabase.com](https://supabase.com) (región Europa, por ejemplo `eu-west`).
+2. **SQL Editor → New query**: pega el contenido de [`supabase/schema.sql`](supabase/schema.sql). **Cambia el código de invitación** de la última línea por uno largo y difícil de adivinar, y pulsa **Run**.
+3. **Authentication → URL Configuration**:
+   - *Site URL*: la URL de Vercel (por ejemplo `https://webficha-foundry.vercel.app`).
+   - *Redirect URLs*: añade esa misma URL y `http://localhost:5173` para desarrollo.
+4. **Project Settings → API**: copia la *Project URL* y la clave *anon public*.
+5. En **Vercel → Project → Settings → Environment Variables** añade:
+   - `VITE_SUPABASE_URL` = la Project URL
+   - `VITE_SUPABASE_ANON_KEY` = la clave anon public
+
+   y vuelve a desplegar. Para desarrollo local, copia `.env.example` como `.env.local` con los mismos valores.
+
+La clave *anon* es pública por diseño (va en el navegador). Lo que protege los datos son las reglas RLS del esquema. **Nunca** pongas la clave `service_role` en la web.
+
+### Para los jugadores
+
+1. Pulsa **Sign in**, escribe tu email y abre el enlace que te llega.
+2. Introduce el código de invitación del grupo.
+3. Carga tu `.json` de Foundry. Si ya tenías fichas guardadas en ese navegador, **Account → Move … to my account** las sube con su retrato y sus notas.
+
+El plan gratuito de Supabase permite unos 2-4 emails de acceso por hora con su servidor de correo de pruebas. Para un grupo de amigos basta; si se queda corto, se puede configurar un SMTP propio (Resend, Brevo…) en *Authentication → Emails*.
 
 ## Desarrollo
 
