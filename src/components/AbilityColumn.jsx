@@ -46,7 +46,7 @@ export function Saves({ sheet }) {
           <li key={s.key}>
             <Rollable className="check" request={d20(`${s.name} save`, s.total, 'save', s.mode)}>
               <ProfMark value={s.proficient ? 1 : 0} />
-              <span className="check__name">{s.name}</span>
+              <span className="check__name" title={s.name}>{s.name}</span>
               <ModeBadge mode={s.mode} />
               <span className="check__value"><NumberTicker value={s.total} format={formatMod} /></span>
             </Rollable>

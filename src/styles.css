@@ -1170,6 +1170,15 @@ code {
   border-bottom: 0;
 }
 
+/* En dos columnas no hay sitio para el hueco de la insignia cuando no la hay: flex solo separa lo que existe */
+.check-list--two .check {
+  display: flex;
+}
+
+.check-list--two .check__name {
+  flex: 1;
+}
+
 .check__name {
   min-width: 0;
   overflow: hidden;
