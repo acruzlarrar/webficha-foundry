@@ -114,9 +114,11 @@ create policy "notes: own" on public.notes
 
 -- app_config no tiene políticas: con RLS activado nadie puede leerla desde la web.
 
+-- Postgres da EXECUTE a PUBLIC por defecto: se quita y se concede solo a usuarios con sesión.
+revoke execute on function public.is_member() from public, anon;
+revoke execute on function public.redeem_invite(text) from public, anon;
 grant execute on function public.is_member() to authenticated;
 grant execute on function public.redeem_invite(text) to authenticated;
-revoke execute on function public.redeem_invite(text) from anon;
 
 -- ⚠️ Cambia este código antes de ejecutar (y repártelo solo entre tu grupo).
 insert into public.app_config (key, value) values ('invite_code', 'CAMBIA-ESTE-CODIGO')
