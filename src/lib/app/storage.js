@@ -32,6 +32,8 @@ export const storage = {
   saveNotes: (id, data) => write(`notes:${id}`, data),
   cloudCache: (userId) => read(`cloud:${userId}`, null),
   saveCloudCache: (userId, entries) => write(`cloud:${userId}`, entries),
+  guest: () => read('guest', false),
+  saveGuest: (on) => write('guest', on || null),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };

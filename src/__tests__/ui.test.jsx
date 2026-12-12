@@ -5,6 +5,7 @@ import braum from '../../fixtures/braum.json';
 import { derive } from '../lib/foundry/derive.js';
 import Sheet from '../components/Sheet.jsx';
 import { DiceProvider } from '../components/dice/DiceProvider.jsx';
+import Landing from '../components/Landing.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -53,23 +54,47 @@ describe('Sheet', () => {
     act(() => root.unmount());
   });
 
-  it('guarda tareas en la pestaña de notas', async () => {
+  it('crea una sticky de tareas y la guarda', async () => {
     const saved = [];
-    const store = { key: 'mem', where: 'browser', load: async () => ({}), save: async (d) => saved.push(d) };
+    const store = { key: 'mem', where: 'browser', load: async () => ({ todos: [{ id: 'x', text: 'Old task', done: false }] }), save: async (d) => saved.push(d) };
     const sheet = derive(braum);
     const { el, root } = render(<Sheet sheet={sheet} portrait={null} onPortrait={() => {}} onToggle={() => {}} notesStore={store} />);
     const notesTab = [...el.querySelectorAll('[role="tab"]')].find((t) => t.textContent === 'Notes');
     await act(async () => notesTab.click());
-    const input = el.querySelector('.todo-add input');
+    expect(el.querySelector('.sticky__item-text').textContent).toBe('Old task');
+
+    const addList = [...el.querySelectorAll('.notes__toolbar button')].find((b) => b.textContent.includes('To-do'));
+    await act(async () => addList.click());
+    const lists = el.querySelectorAll('.sticky--list');
+    expect(lists).toHaveLength(2);
+    const input = lists[1].querySelector('.sticky__add input');
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
     await act(async () => {
       setValue.call(input, 'Buy potions');
       input.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    await act(async () => el.querySelector('.todo-add').requestSubmit());
-    expect(el.querySelector('.todo__text').textContent).toBe('Buy potions');
+    await act(async () => lists[1].querySelector('.sticky__add').requestSubmit());
+    expect(lists[1].querySelector('.sticky__item-text').textContent).toBe('Buy potions');
     await act(async () => new Promise((r) => setTimeout(r, 700)));
-    expect(saved.at(-1).todos[0].text).toBe('Buy potions');
+    const last = saved.at(-1);
+    expect(last.stickies).toHaveLength(2);
+    expect(last.stickies[1].items[0].text).toBe('Buy potions');
+    act(() => root.unmount());
+  });
+
+  it('el inicio pide email y permite seguir sin cuenta', () => {
+    let guest = false;
+    const { el, root } = render(<Landing account={{ status: 'signedOut' }} onRefresh={() => {}} onGuest={() => (guest = true)} />);
+    expect(el.querySelector('input[type="email"]')).not.toBeNull();
+    act(() => el.querySelector('.landing__guest').click());
+    expect(guest).toBe(true);
+    act(() => root.unmount());
+  });
+
+  it('el inicio pide el código de invitación tras entrar', () => {
+    const { el, root } = render(<Landing account={{ status: 'needsInvite', user: { email: 'a@b.c' } }} onRefresh={() => {}} onGuest={() => {}} />);
+    expect(el.textContent).toContain('Join the party');
+    expect(el.textContent).toContain('a@b.c');
     act(() => root.unmount());
   });
 });

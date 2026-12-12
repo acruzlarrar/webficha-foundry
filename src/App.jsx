@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import Sheet from './components/Sheet.jsx';
 import Account from './components/Account.jsx';
+import Landing from './components/Landing.jsx';
 import { Icon, Divider } from './components/Icons.jsx';
 import { derive } from './lib/foundry/derive.js';
 import { normalize } from './lib/foundry/normalize.js';
@@ -68,8 +69,16 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [guest, setGuest] = useState(() => storage.guest());
 
   useTheme(settings.theme);
+
+  useEffect(() => {
+    if (cloud && guest) {
+      storage.saveGuest(false);
+      setGuest(false);
+    }
+  }, [cloud, guest]);
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });
@@ -306,6 +315,20 @@ export default function App() {
       window.removeEventListener('drop', drop);
     };
   }, [handleFiles, flash]);
+
+  const showLanding = !guest && ['loading', 'signedOut', 'needsInvite'].includes(account.status);
+  if (showLanding) {
+    return (
+      <Landing
+        account={account}
+        onRefresh={refreshAccount}
+        onGuest={() => {
+          storage.saveGuest(true);
+          setGuest(true);
+        }}
+      />
+    );
+  }
 
   return (
     <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })}>

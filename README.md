@@ -45,7 +45,7 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - Retrato propio: pulsa el retrato para subir una imagen. Se guarda redimensionada en el navegador.
 - Tema claro, oscuro o automático.
 - **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
-- **Notes**: lista de tareas "For next session" y notas libres por personaje.
+- **Notes**: tablero de sticky notes por personaje. Notas libres y listas de tareas que se arrastran por la cinta, se despegan, se pegan donde quieras, cambian de color y se tiran a la papelera. **Tidy up** las ordena en columnas.
 
 ## Cuentas y base de datos (Supabase)
 
@@ -72,6 +72,8 @@ Sin configurar nada, la web guarda las fichas y las notas en el navegador. Si co
 La clave *anon* es pública por diseño (va en el navegador). Lo que protege los datos son las reglas RLS del esquema. **Nunca** pongas la clave `service_role` en la web.
 
 ### Para los jugadores
+
+Con Supabase configurado, la web abre con una pantalla de inicio. También se puede seguir sin cuenta (todo queda en ese dispositivo).
 
 1. Pulsa **Sign in**, escribe tu email y abre el enlace que te llega.
 2. Introduce el código de invitación del grupo.
@@ -121,3 +123,4 @@ Las tipografías son las réplicas libres de las fuentes de D&D 5e hechas por **
 | Scaly Sans | Interfaz y números |
 | Bookinsanity | Descripciones y biografía |
 | Solbera Imitation | Letra capital |
+| Zatanna Misdirection | Texto manuscrito de las sticky notes |
