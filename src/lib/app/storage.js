@@ -1,0 +1,33 @@
+const PREFIX = 'fichas:';
+
+function read(key, fallback) {
+  try {
+    const raw = localStorage.getItem(PREFIX + key);
+    return raw == null ? fallback : JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function write(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(PREFIX + key);
+    else localStorage.setItem(PREFIX + key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const storage = {
+  library: () => read('library', {}),
+  saveLibrary: (lib) => write('library', lib),
+  settings: () => ({ theme: 'auto', houseCrit: true, ...read('settings', {}) }),
+  saveSettings: (s) => write('settings', s),
+  toggles: (id) => read(`toggles:${id}`, []),
+  saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),
+  portrait: (id) => read(`portrait:${id}`, null),
+  savePortrait: (id, dataUrl) => write(`portrait:${id}`, dataUrl),
+  lastId: () => read('last', null),
+  saveLastId: (id) => write('last', id),
+};
