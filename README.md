@@ -51,17 +51,15 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 
 Sin configurar nada, la web guarda las fichas y las notas en el navegador. Si conectas un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador puede entrar con su email y tener sus fichas, retratos, estados simulados y notas en cualquier dispositivo.
 
-- **Acceso**: enlace mágico por email, sin contraseñas.
+- **Acceso**: email y contraseña, sin enviar ningún correo (así no hay límite de envíos).
 - **Privacidad**: cada usuario solo ve y edita lo suyo. Lo garantizan las reglas de seguridad (RLS) de la base de datos, no solo la web.
-- **Invitación**: para usar la base de datos hay que canjear un código de grupo que reparte el DM. Sin él, una cuenta nueva no puede leer ni guardar nada.
+- **Invitación**: al crear la cuenta se pide el código de grupo que reparte el DM. Sin él, una cuenta nueva no puede leer ni guardar nada.
 
 ### Puesta en marcha (una vez)
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región Europa, por ejemplo `eu-west`).
 2. **SQL Editor → New query**: pega el contenido de [`supabase/schema.sql`](supabase/schema.sql). **Cambia el código de invitación** de la última línea por uno largo y difícil de adivinar, y pulsa **Run**.
-3. **Authentication → URL Configuration**:
-   - *Site URL*: la URL de Vercel (por ejemplo `https://webficha-foundry.vercel.app`).
-   - *Redirect URLs*: añade esa misma URL y `http://localhost:5173` para desarrollo.
+3. **Authentication → Sign In / Providers → Email**: desactiva **Confirm email**. Así no se envía ningún correo al registrarse.
 4. **Project Settings → API**: copia la *Project URL* y la clave *anon public*.
 5. En **Vercel → Project → Settings → Environment Variables** añade:
    - `VITE_SUPABASE_URL` = la Project URL
@@ -75,11 +73,24 @@ La clave *anon* es pública por diseño (va en el navegador). Lo que protege los
 
 Con Supabase configurado, la web abre con una pantalla de inicio. También se puede seguir sin cuenta (todo queda en ese dispositivo).
 
-1. Pulsa **Sign in**, escribe tu email y abre el enlace que te llega.
-2. Introduce el código de invitación del grupo.
-3. Carga tu `.json` de Foundry. Si ya tenías fichas guardadas en ese navegador, **Account → Move … to my account** las sube con su retrato y sus notas.
+1. **Create account**: email, una contraseña de al menos 8 caracteres y el código de invitación del grupo.
+2. Carga tu `.json` de Foundry. Si ya tenías fichas guardadas en ese navegador, **Account → Move … to my account** las sube con su retrato y sus notas.
 
-El plan gratuito de Supabase permite unos 2-4 emails de acceso por hora con su servidor de correo de pruebas. Para un grupo de amigos basta; si se queda corto, se puede configurar un SMTP propio (Resend, Brevo…) en *Authentication → Emails*.
+### Si alguien olvida su contraseña
+
+Sin correo no hay "recuperar contraseña". El DM la cambia desde **SQL Editor**:
+
+```sql
+update auth.users
+set encrypted_password = crypt('contraseña-nueva', gen_salt('bf'))
+where email = 'email@del-jugador.com';
+```
+
+### Cambiar el código de invitación
+
+```sql
+update public.app_config set value = 'NUEVO-CODIGO' where key = 'invite_code';
+```
 
 ## Desarrollo
 

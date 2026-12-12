@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sendMagicLink, verifyCode, redeemInvite, signOut } from '../lib/app/cloud.js';
+import { signIn, signUp, redeemInvite, signOut } from '../lib/app/cloud.js';
 
 function useBusy() {
   const [busy, setBusy] = useState(false);
@@ -15,72 +15,69 @@ function useBusy() {
       setBusy(false);
     }
   };
-  return { busy, message, setMessage, run };
+  return { busy, message, run };
 }
 
-export function SignInForm({ intro }) {
+/** Entrar o crear cuenta con email y contraseña. Al crearla se canjea a la vez el código de invitación. */
+export function SignInForm({ intro, onDone }) {
+  const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
-  const [sentTo, setSentTo] = useState(null);
+  const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const { busy, message, run } = useBusy();
+  const creating = mode === 'signup';
 
-  if (sentTo) {
-    return (
-      <form
-        className="auth-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          run(() => verifyCode(sentTo, code));
-        }}
-      >
-        <p className="auth-form__sent">
-          We emailed <strong>{sentTo}</strong>. Type the code from the email here, or tap the link in it on this device.
-        </p>
-        <label className="auth-form__field">
-          <span>Code</span>
-          <input
-            className="auth-form__code"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 10))}
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder="123456"
-            required
-            autoFocus
-          />
-        </label>
-        <button className="button button--accent" type="submit" disabled={busy || code.length < 6}>
-          {busy ? 'Checking…' : 'Sign in'}
-        </button>
-        <p className="auth-form__hint">Can't find it? Check the spam folder, or try again in a minute.</p>
-        <button type="button" className="link-button" onClick={() => setSentTo(null)}>
-          Use a different email
-        </button>
-        {message && <p className={`auth-form__message auth-form__message--${message.kind}`}>{message.text}</p>}
-      </form>
-    );
-  }
+  const submit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      if (creating) {
+        const joined = await signUp(email.trim(), password, code);
+        await onDone?.();
+        if (!joined) throw new Error("Account created, but that invite code doesn't look right. Try it again below.");
+      } else {
+        await signIn(email.trim(), password);
+        await onDone?.();
+      }
+    });
+  };
 
   return (
-    <form
-      className="auth-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const value = email.trim();
-        run(async () => {
-          await sendMagicLink(value);
-          setSentTo(value);
-        });
-      }}
-    >
+    <form className="auth-form" onSubmit={submit}>
+      <div className="segmented auth-form__mode" role="tablist">
+        <button type="button" role="tab" aria-selected={!creating} className={!creating ? 'is-active' : ''} onClick={() => setMode('signin')}>
+          Sign in
+        </button>
+        <button type="button" role="tab" aria-selected={creating} className={creating ? 'is-active' : ''} onClick={() => setMode('signup')}>
+          Create account
+        </button>
+      </div>
       {intro && <p className="auth-form__hint">{intro}</p>}
       <label className="auth-form__field">
         <span>Email</span>
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
       </label>
-      <button className="button button--accent" type="submit" disabled={busy || !email.trim()}>
-        {busy ? 'Sending…' : 'Email me a sign-in link'}
+      <label className="auth-form__field">
+        <span>Password</span>
+        <input
+          type="password"
+          required
+          minLength={creating ? 8 : undefined}
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete={creating ? 'new-password' : 'current-password'}
+          placeholder={creating ? 'At least 8 characters' : ''}
+        />
+      </label>
+      {creating && (
+        <label className="auth-form__field">
+          <span>Invite code</span>
+          <input value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" required placeholder="Ask your DM" />
+        </label>
+      )}
+      <button className="button button--accent" type="submit" disabled={busy || !email.trim() || !password || (creating && !code.trim())}>
+        {busy ? (creating ? 'Creating…' : 'Signing in…') : creating ? 'Create account & join' : 'Sign in'}
       </button>
+      {!creating && <p className="auth-form__hint">Forgot your password? Ask your DM to reset it.</p>}
       {message && <p className={`auth-form__message auth-form__message--${message.kind}`}>{message.text}</p>}
     </form>
   );
@@ -112,7 +109,7 @@ export function InviteForm({ account, onJoined }) {
         {busy ? 'Checking…' : 'Join the party'}
       </button>
       <button type="button" className="link-button" onClick={() => run(signOut)}>
-        Use a different email
+        Use a different account
       </button>
       {message && <p className={`auth-form__message auth-form__message--${message.kind}`}>{message.text}</p>}
     </form>

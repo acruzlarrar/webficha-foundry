@@ -47,7 +47,7 @@ export default function Account({ account, onRefresh, localCount, onMigrate, off
           {account.status === 'signedOut' && (
             <>
               <span className="account__title">Sign in</span>
-              <SignInForm intro="Keep your sheets and notes in your account and open them on any device." />
+              <SignInForm intro="Keep your sheets and notes in your account and open them on any device." onDone={onRefresh} />
             </>
           )}
           {account.status === 'needsInvite' && (

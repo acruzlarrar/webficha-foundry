@@ -3944,9 +3944,6 @@ button.panel-roll:hover {
   }
 }
 
-.auth-form__code {
-  font-family: var(--font-num);
-  font-size: 1.4rem !important;
-  letter-spacing: 0.3em;
-  text-align: center;
+.auth-form__mode {
+  margin-bottom: 4px;
 }

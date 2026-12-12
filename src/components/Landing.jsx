@@ -52,9 +52,9 @@ export default function Landing({ account, onRefresh, onGuest }) {
         )}
         {account.status === 'signedOut' && (
           <>
-            <h2 className="landing__card-title">Sign in</h2>
-            <p className="landing__card-sub">No password needed. We'll email you a magic link.</p>
-            <SignInForm />
+            <h2 className="landing__card-title">Welcome, adventurer</h2>
+            <p className="landing__card-sub">Sign in, or create your account with the invite code from your DM.</p>
+            <SignInForm onDone={onRefresh} />
           </>
         )}
         {account.status === 'needsInvite' && (

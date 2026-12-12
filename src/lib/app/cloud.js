@@ -80,18 +80,33 @@ export async function saveNotes(rowId, notes) {
   fail(error);
 }
 
-export async function sendMagicLink(email) {
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
-  });
-  fail(error);
+const AUTH_ERRORS = [
+  [/invalid login credentials/i, 'Wrong email or password.'],
+  [/already registered|already exists/i, 'That email already has an account. Sign in instead.'],
+  [/password should be at least|weak password/i, 'Choose a longer password (at least 8 characters).'],
+  [/email not confirmed/i, 'This account is waiting for email confirmation. Ask your DM to turn off "Confirm email" in Supabase.'],
+  [/rate limit/i, 'Too many attempts. Wait a minute and try again.'],
+];
+
+const authFail = (error) => {
+  if (!error) return;
+  const match = AUTH_ERRORS.find(([re]) => re.test(error.message));
+  throw new Error(match ? match[1] : error.message);
+};
+
+export async function signIn(email, password) {
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  authFail(error);
 }
 
-/** Entra con el código numérico del email (alternativa al enlace, útil si se abre el correo en otro dispositivo). */
-export async function verifyCode(email, code) {
-  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' });
-  if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Ask for a new one.' : error.message);
+/** Crea la cuenta y canjea el código de invitación. Requiere "Confirm email" desactivado en Supabase. */
+export async function signUp(email, password, code) {
+  const { data, error } = await supabase.auth.signUp({ email, password });
+  authFail(error);
+  if (!data.session) {
+    throw new Error('Account created, but it needs email confirmation. Ask your DM to turn off "Confirm email" in Supabase.');
+  }
+  return redeemInvite(code);
 }
 
 export const signOut = () => supabase.auth.signOut();

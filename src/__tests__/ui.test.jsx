@@ -94,6 +94,11 @@ describe('Sheet', () => {
     let guest = false;
     const { el, root } = render(<Landing account={{ status: 'signedOut' }} onRefresh={() => {}} onGuest={() => (guest = true)} />);
     expect(el.querySelector('input[type="email"]')).not.toBeNull();
+    expect(el.querySelector('input[type="password"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('Invite code');
+    const createTab = [...el.querySelectorAll('[role="tab"]')].find((b) => b.textContent === 'Create account');
+    act(() => createTab.click());
+    expect(el.textContent).toContain('Invite code');
     act(() => el.querySelector('.landing__guest').click());
     expect(guest).toBe(true);
     act(() => root.unmount());
