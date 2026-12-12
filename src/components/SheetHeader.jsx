@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from './Icons.jsx';
 import { Tilt } from './fx.jsx';
 import { formatDate, relativeAge, ageInDays, formatNumber } from '../lib/app/format.js';
@@ -7,14 +7,17 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
   const fileRef = useRef(null);
   const { header } = sheet;
   const stale = (ageInDays(sheet.exportedAt) ?? 0) > 14;
-  const image = portrait ?? sheet.img;
+  // El retrato de Foundry suele ser una URL externa: si no carga, se muestra la inicial.
+  const [failed, setFailed] = useState(null);
+  const source = portrait ?? sheet.img;
+  const image = source && source !== failed ? source : null;
 
   return (
     <header className="sheet-header card reveal" style={{ '--i': 0 }} data-note-anchor="header">
       <div className="portrait">
         <Tilt>
         <button className="portrait__frame" onClick={() => fileRef.current?.click()} title="Change portrait">
-          {image ? <img src={image} alt={`Portrait of ${sheet.name}`} /> : <span className="portrait__initial">{sheet.name.trim()[0]}</span>}
+          {image ? <img src={image} alt={`Portrait of ${sheet.name}`} onError={() => setFailed(image)} /> : <span className="portrait__initial">{sheet.name.trim()[0]}</span>}
           <span className="portrait__edit">
             <Icon name="camera" size={16} />
           </span>

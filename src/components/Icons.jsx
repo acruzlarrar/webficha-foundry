@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 const base = {
   width: 24,
   height: 24,
@@ -141,9 +143,22 @@ export function Icon({ name, size = 20, className, title }) {
   );
 }
 
+// Las imágenes vienen de fuera (p. ej. cdn.5e.tools): si no cargan, se usa el icono del tipo de objeto
+// y se recuerda el fallo para no reintentarlo en cada render.
 export function ItemImage({ item, size = 40 }) {
-  if (item.img) {
-    return <img className="item-img" src={item.img} alt="" width={size} height={size} loading="lazy" />;
+  const [failed, setFailed] = useState(null);
+  if (item.img && failed !== item.img) {
+    return (
+      <img
+        className="item-img"
+        src={item.img}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        onError={() => setFailed(item.img)}
+      />
+    );
   }
   return (
     <span className={`item-img item-img--icon item-img--${item.icon}`} style={{ width: size, height: size }}>
