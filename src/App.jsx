@@ -135,6 +135,7 @@ export default function App() {
     if (!presets.some((p) => p.id === id)) {
       storage.saveToggles(id, []);
       storage.savePortrait(id, null);
+      storage.saveNotes(id, null);
       setCurrentId(null);
     }
   };

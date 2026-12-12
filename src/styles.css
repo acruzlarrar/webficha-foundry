@@ -2964,3 +2964,148 @@ button.panel-roll:hover {
 .footer {
   padding-bottom: 96px;
 }
+
+/* ---------- Notes ---------- */
+.notes {
+  gap: 14px;
+}
+
+.todo-add {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 8px;
+}
+
+.todo-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+}
+
+.todo-add input:focus,
+.notes__area:focus {
+  outline: none;
+  border-color: var(--glaucous);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--glaucous) 18%, transparent);
+}
+
+.todos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  animation: pop 0.2s ease-out;
+}
+
+.todo__check {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.todo__check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.todo__box {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 5px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--paper);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.todo__check input:focus-visible + .todo__box {
+  outline: 2px solid var(--glaucous);
+  outline-offset: 2px;
+}
+
+.todo--done .todo__box {
+  border-color: var(--glaucous);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E")
+      center / 14px no-repeat,
+    var(--glaucous);
+}
+
+.todo__text {
+  overflow-wrap: anywhere;
+}
+
+.todo--done .todo__text {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+}
+
+.todo__remove {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-faint);
+  opacity: 0.6;
+}
+
+.todo__remove:hover {
+  opacity: 1;
+  color: var(--bubble-ink);
+  background: color-mix(in srgb, var(--bubble) 12%, transparent);
+}
+
+.todos__done-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 10px 0 4px;
+  font-family: var(--font-display);
+  color: var(--ink-faint);
+}
+
+.notes__area {
+  width: 100%;
+  min-height: 180px;
+  margin-top: 6px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-strong);
+  background:
+    repeating-linear-gradient(transparent 0 27px, color-mix(in srgb, var(--petal) 45%, transparent) 27px 28px),
+    var(--paper-2);
+  background-attachment: local;
+  font-family: var(--font-prose);
+  font-size: 1rem;
+  line-height: 28px;
+  resize: vertical;
+  color: var(--ink);
+}
+
+.notes__meta {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-faint);
+}

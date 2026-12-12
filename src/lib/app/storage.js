@@ -28,6 +28,8 @@ export const storage = {
   saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),
   portrait: (id) => read(`portrait:${id}`, null),
   savePortrait: (id, dataUrl) => write(`portrait:${id}`, dataUrl),
+  notes: (id) => read(`notes:${id}`, {}),
+  saveNotes: (id, data) => write(`notes:${id}`, data),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };

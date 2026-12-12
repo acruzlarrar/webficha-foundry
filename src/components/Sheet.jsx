@@ -4,6 +4,7 @@ import CombatBlock from './CombatBlock.jsx';
 import { Abilities, Saves, Skills, Proficiencies } from './AbilityColumn.jsx';
 import { AttacksTab, FeaturesTab, SpellsTab, InventoryTab, BiographyTab } from './Tabs.jsx';
 import DetailPanel from './DetailPanel.jsx';
+import NotesTab from './NotesTab.jsx';
 import { useSlidingIndicator, useSwipe } from './fx.jsx';
 
 const TABS = [
@@ -12,6 +13,7 @@ const TABS = [
   ['spells', 'Spells', SpellsTab],
   ['inventory', 'Inventory', InventoryTab],
   ['bio', 'Biography', BiographyTab],
+  ['notes', 'Notes', NotesTab],
 ];
 
 function StateToggles({ toggles, onToggle }) {
