@@ -77,6 +77,14 @@ describe('Sheet', () => {
     await act(async () => lists[1].querySelector('.sticky__add').requestSubmit());
     expect(lists[1].querySelector('.sticky__item-text').textContent).toBe('Buy potions');
 
+    // Redimensionar con el teclado desde la esquina; doble clic vuelve al tamaño normal.
+    const corner = lists[1].querySelector('.sticky__resize');
+    await act(async () => corner.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })));
+    expect(lists[1].classList.contains('sticky--sized')).toBe(true);
+    expect(lists[1].style.width).toBe('140px');
+    await act(async () => corner.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    expect(lists[1].classList.contains('sticky--sized')).toBe(false);
+
     const foldButton = lists[1].querySelector('[aria-label="Fold note"]');
     await act(async () => foldButton.click());
     expect(el.querySelectorAll('.sticky--folded')).toHaveLength(1);

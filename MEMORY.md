@@ -35,6 +35,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `a80a235`, `a86a36c` | Pantalla de inicio; sticky notes que se pegan en cualquier parte de la ficha |
 | `ea370ce` | Perfiles por nombre de personaje, sin cuentas |
 | `b7e23ac` | Vista previa para Discord (imagen y etiquetas Open Graph) |
+| (siguiente) | Sticky notes redimensionables desde la esquina |
 
 ## Decisiones y por qué
 
@@ -70,6 +71,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ### Sticky notes ([StickyLayer.jsx](src/components/StickyLayer.jsx), [stickies.js](src/lib/app/stickies.js))
 - Primero fueron una pestaña de notas y luego un tablero. **El usuario las quería pegables en CUALQUIER parte de la ficha**, así que ahora son una capa encima de la página.
 - Cada nota se ancla a la sección donde se suelta (`data-note-anchor`). Guarda su posición relativa a esa sección y se recoloca si cambia el tamaño.
+- Desplegadas se pueden redimensionar tirando de la esquina inferior derecha (o con las flechas). El tamaño se guarda en `w`/`h` y un doble clic en la esquina lo quita.
 - Se arrastran, se despegan, se doblan y cambian de color. Hay notas de texto y listas de tareas ("For next session"), y una papelera para tirarlas.
 
 ### Base de datos y acceso (Supabase)
@@ -112,7 +114,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 119 tests a fecha de b7e23ac
+npm test           # 120 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 ```

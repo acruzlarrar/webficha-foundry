@@ -10,6 +10,8 @@ import {
   anchorOffset,
   layerPosition,
   topZ,
+  clampSize,
+  STICKY_SIZE,
 } from '../lib/app/stickies.js';
 
 // Carga y guarda las notas a través de `store` (navegador o cuenta), con guardado diferido.
@@ -77,12 +79,55 @@ function AutoTextarea({ value, onChange, className, placeholder, label }) {
 
 function Sticky({ sticky, position, drag, landed, onGrab, onKeyMove, onChange, onDelete }) {
   const [draft, setDraft] = useState('');
+  const [liveSize, setLiveSize] = useState(null); // tamaño mientras se arrastra la esquina
+  const noteRef = useRef(null);
   const lifted = drag?.id === sticky.id;
   if (!position && !lifted) return null;
 
-  const style = lifted
-    ? { position: 'fixed', left: drag.clientX - drag.dx, top: drag.clientY - drag.dy, zIndex: 1000, '--rot': `${sticky.rot}deg` }
-    : { left: position.left, top: position.top, zIndex: 20 + (sticky.z ?? 0), '--rot': `${sticky.rot}deg` };
+  const size = liveSize ?? (sticky.w ? { w: sticky.w, h: sticky.h } : null);
+  const sized = !!size && !sticky.folded;
+  const style = {
+    ...(lifted
+      ? { position: 'fixed', left: drag.clientX - drag.dx, top: drag.clientY - drag.dy, zIndex: 1000 }
+      : { left: position.left, top: position.top, zIndex: 20 + (sticky.z ?? 0) }),
+    ...(sized && { width: size.w, minHeight: size.h }),
+    '--rot': `${sticky.rot}deg`,
+  };
+
+  const maxWidth = () => (noteRef.current?.parentElement?.clientWidth || STICKY_SIZE.maxW) - 8;
+  const currentSize = () => size ?? { w: noteRef.current?.offsetWidth ?? 0, h: noteRef.current?.offsetHeight ?? 0 };
+
+  const startResize = (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const start = { x: e.clientX, y: e.clientY, ...currentSize() };
+    const limit = maxWidth();
+    let next = null;
+    const move = (ev) => {
+      next = clampSize(start.w + ev.clientX - start.x, start.h + ev.clientY - start.y, limit);
+      setLiveSize(next);
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      setLiveSize(null);
+      if (next) onChange(next);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
+
+  const keyResize = (e) => {
+    const steps = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] };
+    const step = steps[e.key];
+    if (!step) return;
+    e.preventDefault();
+    const { w, h } = currentSize();
+    onChange(clampSize(w + step[0], h + step[1], maxWidth()));
+  };
 
   const setItems = (fn) => onChange({ items: fn(sticky.items) });
   const addItem = (e) => {
@@ -102,12 +147,14 @@ function Sticky({ sticky, position, drag, landed, onGrab, onKeyMove, onChange, o
     lifted && 'sticky--lifted',
     landed && 'sticky--landed',
     sticky.folded && 'sticky--folded',
+    sized && 'sticky--sized',
+    liveSize && 'sticky--resizing',
   ]
     .filter(Boolean)
     .join(' ');
 
   return (
-    <div className={classes} style={style} data-sticky-id={sticky.id}>
+    <div ref={noteRef} className={classes} style={style} data-sticky-id={sticky.id}>
       <div
         className="sticky__grip"
         role="button"
@@ -190,6 +237,16 @@ function Sticky({ sticky, position, drag, landed, onGrab, onKeyMove, onChange, o
               <Icon name="trash" size={15} />
             </button>
           </div>
+          <div
+            className="sticky__resize"
+            role="button"
+            tabIndex={0}
+            aria-label="Resize note: drag the corner or use the arrow keys; double-click to reset"
+            title="Drag to resize · double-click to reset"
+            onPointerDown={startResize}
+            onKeyDown={keyResize}
+            onDoubleClick={() => onChange({ w: undefined, h: undefined })}
+          />
         </>
       )}
       <span className="sticky__curl" aria-hidden="true" />

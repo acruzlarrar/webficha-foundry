@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { migrateNotes, createSticky, anchorOffset, layerPosition, topZ } from '../lib/app/stickies.js';
+import { migrateNotes, createSticky, anchorOffset, layerPosition, topZ, clampSize } from '../lib/app/stickies.js';
 
 const rect = (left, top, width, height = 100) => ({ left, top, width, height, right: left + width, bottom: top + height });
 
@@ -48,5 +48,12 @@ describe('stickies', () => {
   it('topZ', () => {
     expect(topZ([{ z: 3 }, { z: 7 }])).toBe(7);
     expect(topZ([])).toBe(0);
+  });
+
+  it('limita el tamaño al redimensionar', () => {
+    expect(clampSize(300.4, 250.6)).toEqual({ w: 300, h: 251 });
+    expect(clampSize(20, 20)).toEqual({ w: 140, h: 100 });
+    expect(clampSize(2000, 2000)).toEqual({ w: 520, h: 720 });
+    expect(clampSize(400, 200, 320)).toEqual({ w: 320, h: 200 });
   });
 });
