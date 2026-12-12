@@ -1,3 +1,55 @@
+/* Fuentes de Solbera (réplicas libres de las tipografías de D&D 5e), CC BY-SA 4.0. Ver public/fonts/LICENSE.txt */
+@font-face {
+  font-family: 'Mr Eaves Small Caps';
+  src: url('/fonts/mr-eaves-small-caps.otf') format('opentype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Nodesto Caps Condensed';
+  src: url('/fonts/nodesto-caps-condensed-bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bookinsanity';
+  src: url('/fonts/bookinsanity.otf') format('opentype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bookinsanity';
+  src: url('/fonts/bookinsanity-bold.otf') format('opentype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bookinsanity';
+  src: url('/fonts/bookinsanity-italic.otf') format('opentype');
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Scaly Sans';
+  src: url('/fonts/scaly-sans.otf') format('opentype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Scaly Sans';
+  src: url('/fonts/scaly-sans-bold.otf') format('opentype');
+  font-weight: 700 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Scaly Sans';
+  src: url('/fonts/scaly-sans-italic.otf') format('opentype');
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Solbera Imitation';
+  src: url('/fonts/solbera-imitation.otf') format('opentype');
+  font-display: swap;
+}
+
 /* ---------- Tokens ---------- */
 :root {
   --bubble: #ef798a;
@@ -29,10 +81,12 @@
   --radius: 14px;
   --radius-sm: 9px;
 
-  --font-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --font-name: 'Cormorant Garamond', Georgia, serif;
-  --font-num: 'Alegreya', Georgia, serif;
-  --font-body: 'Alegreya Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Mr Eaves Small Caps', 'Palatino Linotype', Georgia, serif;
+  --font-name: 'Nodesto Caps Condensed', 'Arial Narrow', Georgia, serif;
+  --font-num: 'Scaly Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Scaly Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-prose: 'Bookinsanity', 'Book Antiqua', Georgia, serif;
+  --font-dropcap: 'Solbera Imitation', 'Nodesto Caps Condensed', Georgia, serif;
 
   color-scheme: light;
 }
@@ -180,10 +234,10 @@ code {
   align-items: center;
   gap: 8px;
   color: var(--accent);
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: 0.06em;
+  font-family: var(--font-name);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 
@@ -406,10 +460,10 @@ code {
   align-items: center;
   gap: 10px;
   margin: 0 0 12px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 1.22rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   color: var(--heading);
-  text-transform: uppercase;
 }
 
 .card__title::before,
@@ -525,8 +579,8 @@ code {
 }
 
 .portrait__initial {
-  font-family: var(--font-name);
-  font-size: 3.4rem;
+  font-family: var(--font-dropcap);
+  font-size: 4rem;
   font-weight: 700;
   color: var(--velvet);
   line-height: 1;
@@ -569,10 +623,10 @@ code {
   margin: 0;
   font-family: var(--font-name);
   font-weight: 700;
-  font-size: clamp(1.7rem, 4.5vw, 2.6rem);
-  line-height: 1.05;
+  font-size: clamp(2rem, 5.5vw, 3.1rem);
+  line-height: 1;
   color: var(--heading);
-  letter-spacing: 0.005em;
+  letter-spacing: 0.01em;
   text-wrap: balance;
 }
 
@@ -614,7 +668,7 @@ code {
 .header-facts dt {
   font-family: var(--font-display);
   font-size: 0.66rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -664,7 +718,7 @@ code {
 .toggles__label {
   font-family: var(--font-display);
   font-size: 0.72rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1211,7 +1265,7 @@ code {
 .trait-row dt {
   font-family: var(--font-display);
   font-size: 0.68rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1253,9 +1307,8 @@ code {
   border: 0;
   background: none;
   font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 1.12rem;
+  letter-spacing: 0.03em;
   color: var(--ink-faint);
   transition: color 0.25s;
 }
@@ -1304,10 +1357,12 @@ code {
   align-items: baseline;
   gap: 8px;
   margin: 12px 0 4px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  padding-bottom: 3px;
+  font-size: 1.15rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
   color: var(--heading);
+  border-bottom: 1.5px solid color-mix(in srgb, var(--bubble) 35%, transparent);
 }
 
 .tab-panel > .section-title:first-child,
@@ -1625,9 +1680,8 @@ code {
 }
 
 .spell-stat__ability {
-  font-family: var(--font-name);
-  font-weight: 700;
-  font-size: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
   color: var(--heading);
 }
 
@@ -1751,8 +1805,9 @@ code {
 
 /* ---------- Prose ---------- */
 .prose {
-  font-size: 1.02rem;
-  line-height: 1.65;
+  font-family: var(--font-prose);
+  font-size: 0.98rem;
+  line-height: 1.6;
   overflow-wrap: break-word;
 }
 
@@ -1765,7 +1820,8 @@ code {
 .prose h3,
 .prose h4,
 .prose h5 {
-  font-family: var(--font-name);
+  font-family: var(--font-display);
+  font-weight: 400;
   color: var(--heading);
   margin: 1em 0 0.4em;
   line-height: 1.2;
@@ -1820,12 +1876,12 @@ code {
 
 .prose-wrap > .prose:first-of-type > p:first-child::first-letter {
   float: left;
-  font-family: var(--font-name);
-  font-size: 3.2em;
-  line-height: 0.85;
+  font-family: var(--font-dropcap);
+  font-size: 3.6em;
+  line-height: 0.8;
   padding: 6px 8px 0 0;
   color: var(--bubble-ink);
-  font-weight: 700;
+  font-weight: 400;
 }
 
 .bio-facts {
@@ -1838,7 +1894,7 @@ code {
 .bio-facts dt {
   font-family: var(--font-display);
   font-size: 0.66rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1894,7 +1950,8 @@ code {
 .panel__title h2 {
   margin: 0;
   font-family: var(--font-name);
-  font-size: 1.6rem;
+  font-size: 1.9rem;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--heading);
   overflow-wrap: anywhere;
@@ -1924,7 +1981,7 @@ code {
 .facts dt {
   font-family: var(--font-display);
   font-size: 0.64rem;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
@@ -1997,7 +2054,7 @@ code {
 .empty-state h2 {
   margin: 8px 0 0;
   font-family: var(--font-name);
-  font-size: 1.8rem;
+  font-size: 2.1rem;
   color: var(--heading);
 }
 
@@ -2032,7 +2089,8 @@ code {
   background: var(--paper);
   color: var(--accent);
   font-family: var(--font-display);
-  letter-spacing: 0.06em;
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
   box-shadow: var(--shadow-lift);
 }
 
@@ -2111,4 +2169,8 @@ code {
   .sheet--altered .tabs-card::after {
     background: var(--bubble);
   }
+}
+
+.footer a {
+  color: inherit;
 }

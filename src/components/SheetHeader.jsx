@@ -13,8 +13,8 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
     <header className="sheet-header card reveal" style={{ '--i': 0 }}>
       <div className="portrait">
         <Tilt>
-        <button className="portrait__frame" onClick={() => fileRef.current?.click()} title="Cambiar retrato">
-          {image ? <img src={image} alt={`Retrato de ${sheet.name}`} /> : <span className="portrait__initial">{sheet.name.trim()[0]}</span>}
+        <button className="portrait__frame" onClick={() => fileRef.current?.click()} title="Change portrait">
+          {image ? <img src={image} alt={`Portrait of ${sheet.name}`} /> : <span className="portrait__initial">{sheet.name.trim()[0]}</span>}
           <span className="portrait__edit">
             <Icon name="camera" size={16} />
           </span>
@@ -34,7 +34,7 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
         />
         {portrait && (
           <button className="link-button portrait__remove" onClick={() => onPortrait(null)}>
-            Quitar retrato
+            Remove portrait
           </button>
         )}
       </div>
@@ -63,7 +63,7 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
         </p>
         <dl className="header-facts">
           <div>
-            <dt>Especie</dt>
+            <dt>Species</dt>
             <dd>
               {header.speciesDetail ? (
                 <button className="inline-link" onClick={() => onOpen(header.speciesDetail)}>
@@ -75,7 +75,7 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
             </dd>
           </div>
           <div>
-            <dt>Trasfondo</dt>
+            <dt>Background</dt>
             <dd>
               {header.backgroundDetail ? (
                 <button className="inline-link" onClick={() => onOpen(header.backgroundDetail)}>
@@ -87,23 +87,23 @@ export default function SheetHeader({ sheet, portrait, onPortrait, onOpen }) {
             </dd>
           </div>
           <div>
-            <dt>Nivel</dt>
+            <dt>Level</dt>
             <dd>{header.level}</dd>
           </div>
           <div>
-            <dt>PX</dt>
+            <dt>XP</dt>
             <dd>{formatNumber(header.xp)}</dd>
           </div>
           {header.alignment && (
             <div>
-              <dt>Alineamiento</dt>
+              <dt>Alignment</dt>
               <dd>{header.alignment}</dd>
             </div>
           )}
         </dl>
         <p className={`export-date ${stale ? 'export-date--stale' : ''}`} title={formatDate(sheet.exportedAt)}>
-          Exportada {relativeAge(sheet.exportedAt)} · {formatDate(sheet.exportedAt)}
-          {stale && ' · puede estar desactualizada'}
+          Exported {relativeAge(sheet.exportedAt)} · {formatDate(sheet.exportedAt)}
+          {stale && ' · may be out of date'}
         </p>
       </div>
     </header>

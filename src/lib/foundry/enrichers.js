@@ -15,8 +15,8 @@ function argsOf(params) {
   return { named, positional };
 }
 
-function abilityAbbr(key) {
-  return ABILITIES[key?.toLowerCase()]?.abbr ?? key?.toUpperCase();
+function abilityName(key) {
+  return ABILITIES[key?.toLowerCase()]?.name ?? key;
 }
 
 function inlineRoll(command, params) {
@@ -25,18 +25,18 @@ function inlineRoll(command, params) {
   if (cmd === 'damage' || cmd === 'dmg') {
     const formula = named.formula ?? positional.filter((p) => !(p.toLowerCase() in DAMAGE_TYPES)).join(' ');
     const typeKey = named.type ?? positional.find((p) => p.toLowerCase() in DAMAGE_TYPES);
-    const types = typeKey ? typeKey.split(/[|,]/).map((t) => DAMAGE_TYPES[t.toLowerCase()] ?? t).join(' o ') : '';
+    const types = typeKey ? typeKey.split(/[|,]/).map((t) => DAMAGE_TYPES[t.toLowerCase()] ?? t).join(' or ') : '';
     return [formula, types].filter(Boolean).join(' ');
   }
   if (cmd === 'save' || cmd === 'check' || cmd === 'skill' || cmd === 'tool') {
     const ability = named.ability ?? positional.find((p) => p.toLowerCase() in ABILITIES);
     const dc = named.dc ?? positional.find((p) => /^\d+$/.test(p));
-    const kind = cmd === 'save' ? 'salvación' : 'prueba';
-    return [kind, ability ? `de ${ability.split(/[|,]/).map(abilityAbbr).join(' o ')}` : '', dc ? `CD ${dc}` : '']
+    const kind = cmd === 'save' ? 'saving throw' : 'check';
+    return [dc ? `DC ${dc}` : '', ability ? ability.split(/[|,]/).map(abilityName).join(' or ') : '', kind]
       .filter(Boolean)
       .join(' ');
   }
-  if (cmd === 'heal' || cmd === 'healing') return `${named.formula ?? positional[0] ?? ''} de curación`.trim();
+  if (cmd === 'heal' || cmd === 'healing') return `${named.formula ?? positional[0] ?? ''} healing`.trim();
   if (cmd === 'item' || cmd === 'lookup') return positional.join(' ');
   return named.formula ?? positional.join(' ');
 }

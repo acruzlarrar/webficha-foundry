@@ -1,9 +1,9 @@
 export { formatMod } from '../foundry/formula.js';
 
-const dateFmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+const dateFmt = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 
 export function formatDate(ts) {
-  return ts ? dateFmt.format(new Date(ts)) : 'fecha desconocida';
+  return ts ? dateFmt.format(new Date(ts)) : 'unknown date';
 }
 
 export function ageInDays(ts, now = Date.now()) {
@@ -13,11 +13,11 @@ export function ageInDays(ts, now = Date.now()) {
 export function relativeAge(ts) {
   const days = ageInDays(ts);
   if (days == null) return '';
-  if (days <= 0) return 'hoy';
-  if (days === 1) return 'ayer';
-  if (days < 30) return `hace ${days} días`;
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  if (days < 30) return `${days} days ago`;
   const months = Math.floor(days / 30);
-  return months === 1 ? 'hace un mes' : `hace ${months} meses`;
+  return months === 1 ? 'a month ago' : `${months} months ago`;
 }
 
-export const formatNumber = (n) => new Intl.NumberFormat('es-ES').format(n);
+export const formatNumber = (n) => new Intl.NumberFormat('en-US').format(n);

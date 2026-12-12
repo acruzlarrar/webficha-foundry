@@ -153,7 +153,7 @@ export function Divider({ className = '' }) {
 /** Marca de competencia: vacía, media, competente o pericia. */
 export function ProfMark({ value }) {
   const level = value >= 2 ? 'expert' : value >= 1 ? 'prof' : value > 0 ? 'half' : 'none';
-  const title = { expert: 'Pericia', prof: 'Competente', half: 'Media competencia', none: 'Sin competencia' }[level];
+  const title = { expert: 'Expertise', prof: 'Proficient', half: 'Half proficiency', none: 'Not proficient' }[level];
   return <span className={`prof-mark prof-mark--${level}`} title={title} aria-label={title} />;
 }
 
@@ -161,8 +161,8 @@ export function ModeBadge({ mode }) {
   if (!mode) return null;
   const adv = mode > 0;
   return (
-    <span className={`mode-badge ${adv ? 'mode-badge--adv' : 'mode-badge--dis'}`} title={adv ? 'Ventaja' : 'Desventaja'}>
-      {adv ? 'V' : 'D'}
+    <span className={`mode-badge ${adv ? 'mode-badge--adv' : 'mode-badge--dis'}`} title={adv ? 'Advantage' : 'Disadvantage'}>
+      {adv ? 'A' : 'D'}
     </span>
   );
 }

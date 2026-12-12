@@ -114,11 +114,11 @@ export default function App() {
       }
       if (lastId) {
         if (!storage.saveLibrary(next)) {
-          flash('No queda espacio en el navegador para guardar la ficha. Borra alguna que no uses.', 'error');
+          flash('Not enough browser storage to save this sheet. Delete one you no longer use.', 'error');
         } else {
           setLibrary(next);
           setCurrentId(lastId);
-          flash(`Ficha de ${next[lastId].name} cargada.`);
+          flash(`Loaded ${next[lastId].name}.`);
         }
       }
       if (errors.length) flash(errors.join(' · '), 'error');
@@ -152,7 +152,7 @@ export default function App() {
     }
     try {
       const dataUrl = await resizeImage(file, 400);
-      if (!storage.savePortrait(current.id, dataUrl)) throw new Error('No hay espacio para guardar el retrato.');
+      if (!storage.savePortrait(current.id, dataUrl)) throw new Error('Not enough storage to save the portrait.');
       setPortrait(dataUrl);
     } catch (e) {
       flash(e.message, 'error');
@@ -184,7 +184,7 @@ export default function App() {
       setDragging(false);
       const files = [...e.dataTransfer.files].filter((f) => f.name.endsWith('.json') || f.type === 'application/json');
       if (files.length) handleFiles(files);
-      else flash('Suelta un archivo .json exportado desde Foundry.', 'error');
+      else flash('Drop a .json file exported from Foundry.', 'error');
     };
     window.addEventListener('dragenter', enter);
     window.addEventListener('dragleave', leave);
@@ -214,7 +214,7 @@ export default function App() {
 
       {error && (
         <div className="empty-state card">
-          <h2>No se pudo mostrar la ficha</h2>
+          <h2>Couldn't display this sheet</h2>
           <p>{error}</p>
         </div>
       )}
@@ -222,11 +222,11 @@ export default function App() {
       {!sheet && !error && !loading && (
         <div className="empty-state card">
           <Icon name="d20" size={48} className="empty-state__icon" />
-          <h2>Ninguna ficha cargada</h2>
+          <h2>No character loaded</h2>
           <Divider />
           <p>
-            En Foundry, haz clic derecho sobre tu personaje en la pestaña de Actores y elige <strong>Export Data</strong>.
-            Después arrastra aquí el archivo <code>.json</code> o pulsa <strong>Cargar</strong>.
+            In Foundry, right-click your character in the Actors tab and choose <strong>Export Data</strong>.
+            Then drop the <code>.json</code> file here or press <strong>Load</strong>.
           </p>
         </div>
       )}
@@ -235,7 +235,7 @@ export default function App() {
         <div className="dropzone">
           <div className="dropzone__inner">
             <Icon name="upload" size={40} />
-            <p>Suelta el .json de Foundry</p>
+            <p>Drop your Foundry .json</p>
           </div>
         </div>
       )}
@@ -247,8 +247,14 @@ export default function App() {
       )}
 
       <footer className="footer">
-        Visor de solo lectura para fichas de Foundry VTT · dnd5e. Los cambios no se guardan en Foundry.
-        {sheet?.versions?.system && ` Exportada con dnd5e ${sheet.versions.system}.`}
+        Read-only viewer for Foundry VTT · dnd5e character sheets. Nothing here is saved back to Foundry.
+        {sheet?.versions?.system && ` Exported with dnd5e ${sheet.versions.system}.`}
+        <br />
+        D&amp;D-style fonts by Solbera,{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
+          CC BY-SA 4.0
+        </a>
+        .
       </footer>
     </>
   );

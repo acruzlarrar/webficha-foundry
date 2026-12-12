@@ -116,7 +116,7 @@ describe('Braum: combate', () => {
   });
 
   it('resistencia a veneno', () => {
-    expect(sheet.traits.dr).toEqual(['veneno']);
+    expect(sheet.traits.dr).toEqual(['poison']);
   });
 });
 
@@ -128,7 +128,7 @@ describe('Braum: usos limitados', () => {
   });
 
   it('Stonecunning 3/3', () => {
-    expect(feature(sheet, 'Stonecunning').uses).toMatchObject({ max: 3, value: 3, recovery: 'descanso largo' });
+    expect(feature(sheet, 'Stonecunning').uses).toMatchObject({ max: 3, value: 3, recovery: 'long rest' });
   });
 });
 
@@ -136,21 +136,21 @@ describe('Braum: ataques', () => {
   it('Greataxe +2: +9, 1d12+6 cortante, crítico 1d12+12', () => {
     const a = attack(sheet, 'Greataxe +2');
     expect(a.attack).toBe(9);
-    expect(a.damage).toMatchObject({ formula: '1d12+6', crit: '1d12+12', types: 'cortante' });
+    expect(a.damage).toMatchObject({ formula: '1d12+6', crit: '1d12+12', types: 'slashing' });
   });
 
   it('Warhammer: +7, 1d8+4 contundente, versátil 1d10+4, maestría Push', () => {
     const a = attack(sheet, 'Warhammer');
     expect(a.attack).toBe(7);
-    expect(a.damage).toMatchObject({ formula: '1d8+4', types: 'contundente' });
+    expect(a.damage).toMatchObject({ formula: '1d8+4', types: 'bludgeoning' });
     expect(a.versatile.formula).toBe('1d10+4');
-    expect(a.mastery).toBe('Empujar');
+    expect(a.mastery).toBe('Push');
   });
 
   it('Dûrmangar: +7, 1d8+4 cortante, versátil 1d10+4, sin bonus mágico', () => {
     const a = attack(sheet, 'Dûrmangar');
     expect(a.attack).toBe(7);
-    expect(a.damage).toMatchObject({ formula: '1d8+4', types: 'cortante' });
+    expect(a.damage).toMatchObject({ formula: '1d8+4', types: 'slashing' });
     expect(a.versatile.formula).toBe('1d10+4');
     expect(a.magicalBonus).toBeNull();
   });
@@ -158,13 +158,13 @@ describe('Braum: ataques', () => {
   it('Unarmed Strike: +7, 5 contundente', () => {
     const a = attack(sheet, 'Unarmed Strike');
     expect(a.attack).toBe(7);
-    expect(a.damage).toMatchObject({ formula: '5', types: 'contundente' });
+    expect(a.damage).toMatchObject({ formula: '5', types: 'bludgeoning' });
   });
 
   it('spiked armor ramnstone: +7, 1d6+4 perforante', () => {
     const a = attack(sheet, 'spiked armor ramnstone');
     expect(a.attack).toBe(7);
-    expect(a.damage).toMatchObject({ formula: '1d6+4', types: 'perforante' });
+    expect(a.damage).toMatchObject({ formula: '1d6+4', types: 'piercing' });
   });
 
   it('las armas equipadas van primero', () => {
@@ -182,7 +182,7 @@ describe('Braum: conjuros', () => {
   it('Create or Destroy alcohol a voluntad, CON, CD 14, 1/descanso largo', () => {
     const spell = sheet.spells.list.find((s) => s.name === 'Create or Destroy alcohol');
     expect(spell).toMatchObject({ method: 'atwill', ability: 'con', dc: 14 });
-    expect(spell.uses).toMatchObject({ max: 1, value: 1, recovery: 'descanso largo' });
+    expect(spell.uses).toMatchObject({ max: 1, value: 1, recovery: 'long rest' });
     expect(sheet.spells.slots).toEqual([]);
   });
 });
@@ -202,7 +202,7 @@ describe('Braum: con Furia activada', () => {
   });
 
   it('resistencia a contundente, perforante y cortante', () => {
-    expect(raged.traits.dr).toEqual(expect.arrayContaining(['veneno', 'contundente', 'perforante', 'cortante']));
+    expect(raged.traits.dr).toEqual(expect.arrayContaining(['poison', 'bludgeoning', 'piercing', 'slashing']));
   });
 
   it('ventaja en pruebas y salvaciones de FUE', () => {
@@ -214,6 +214,6 @@ describe('Braum: con Furia activada', () => {
   it('el toggle aparece y no altera la ficha sin activar', () => {
     expect(sheet.toggles.map((t) => t.id)).toContain('Rage');
     expect(save(sheet, 'str').mode).toBe(0);
-    expect(sheet.traits.dr).toEqual(['veneno']);
+    expect(sheet.traits.dr).toEqual(['poison']);
   });
 });

@@ -30,24 +30,24 @@ export default function CombatBlock({ sheet }) {
   const hpRatio = hp.max ? Math.max(0, Math.min(1, hp.value / hp.max)) : 0;
 
   return (
-    <SpotlightCard className="combat reveal" style={{ '--i': 1 }} aria-label="Combate">
+    <SpotlightCard className="combat reveal" style={{ '--i': 1 }} aria-label="Combat">
       <div className="combat__row">
-        <Stat label="CA" value={ac.value == null ? '—' : <NumberTicker value={ac.value} />} sub={ac.shield ? `${ac.source} + escudo` : ac.source} className="stat--shield" />
-        <Stat label="Iniciativa" value={<NumberTicker value={initiative.total} format={formatMod} />}>
+        <Stat label="Armor Class" value={ac.value == null ? '—' : <NumberTicker value={ac.value} />} sub={ac.shield ? `${ac.source} + shield` : ac.source} className="stat--shield" />
+        <Stat label="Initiative" value={<NumberTicker value={initiative.total} format={formatMod} />}>
           <ModeBadge mode={initiative.mode} />
         </Stat>
         <Stat
-          label="Velocidad"
+          label="Speed"
           value={walk ? <NumberTicker value={walk.value} /> : '—'}
           sub={[walk?.units, ...otherMoves.map((m) => `${m.label.toLowerCase()} ${m.value}`)].filter(Boolean).join(' · ')}
         />
-        <Stat label="Competencia" value={formatMod(sheet.prof)} />
+        <Stat label="Proficiency" value={formatMod(sheet.prof)} />
       </div>
 
       <div className="hp">
         <div className="hp__head">
-          <span className="stat__label">Puntos de golpe</span>
-          {hp.temp > 0 && <span className="hp__temp">+{hp.temp} temporales</span>}
+          <span className="stat__label">Hit Points</span>
+          {hp.temp > 0 && <span className="hp__temp">+{hp.temp} temp</span>}
         </div>
         <div className="hp__numbers">
           <span className="hp__value"><NumberTicker value={hp.value} /></span>
@@ -61,7 +61,7 @@ export default function CombatBlock({ sheet }) {
 
       <div className="combat__row combat__row--small">
         <div className="mini">
-          <span className="stat__label">Dados de golpe</span>
+          <span className="stat__label">Hit Dice</span>
           <span className="mini__value">
             {hitDice.length
               ? hitDice.map((h) => `${h.value}/${h.max}${h.denomination}`).join(' + ')
@@ -69,21 +69,21 @@ export default function CombatBlock({ sheet }) {
           </span>
         </div>
         <div className="mini">
-          <span className="stat__label">Salvaciones contra muerte</span>
+          <span className="stat__label">Death Saves</span>
           <span className="death">
-            <span title="Éxitos">
+            <span title="Successes">
               <Pips count={3} filled={death.success} kind="success" />
             </span>
-            <span title="Fallos">
+            <span title="Failures">
               <Pips count={3} filled={death.failure} kind="failure" />
             </span>
           </span>
         </div>
         {(sheet.inspiration || sheet.exhaustion > 0) && (
           <div className="mini">
-            <span className="stat__label">Estado</span>
+            <span className="stat__label">Status</span>
             <span className="mini__value">
-              {[sheet.inspiration && 'Inspiración', sheet.exhaustion > 0 && `Agotamiento ${sheet.exhaustion}`]
+              {[sheet.inspiration && 'Heroic Inspiration', sheet.exhaustion > 0 && `Exhaustion ${sheet.exhaustion}`]
                 .filter(Boolean)
                 .join(' · ')}
             </span>

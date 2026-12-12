@@ -7,20 +7,20 @@ import DetailPanel from './DetailPanel.jsx';
 import { useSlidingIndicator, useSwipe } from './fx.jsx';
 
 const TABS = [
-  ['attacks', 'Ataques', AttacksTab],
-  ['features', 'Rasgos', FeaturesTab],
-  ['spells', 'Conjuros', SpellsTab],
-  ['inventory', 'Inventario', InventoryTab],
-  ['bio', 'Biografía', BiographyTab],
+  ['attacks', 'Attacks', AttacksTab],
+  ['features', 'Features', FeaturesTab],
+  ['spells', 'Spells', SpellsTab],
+  ['inventory', 'Inventory', InventoryTab],
+  ['bio', 'Biography', BiographyTab],
 ];
 
 function StateToggles({ toggles, onToggle }) {
   if (!toggles.length) return null;
   return (
-    <section className="toggles reveal" style={{ '--i': 0 }} aria-label="Estados simulados">
-      <span className="toggles__label">Simular estado</span>
+    <section className="toggles reveal" style={{ '--i': 0 }} aria-label="Simulated effects">
+      <span className="toggles__label">Simulate</span>
       {toggles.map((t) => (
-        <label key={t.id} className={`switch ${t.active ? 'switch--on' : ''}`} title={t.source ? `De: ${t.source}` : undefined}>
+        <label key={t.id} className={`switch ${t.active ? 'switch--on' : ''}`} title={t.source ? `From: ${t.source}` : undefined}>
           <input type="checkbox" checked={t.active} onChange={() => onToggle(t.id)} />
           <span className="switch__track">
             <span className="switch__thumb" />

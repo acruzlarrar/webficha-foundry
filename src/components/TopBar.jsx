@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icons.jsx';
 
 const THEMES = [
-  ['auto', 'Automático'],
-  ['light', 'Claro'],
-  ['dark', 'Oscuro'],
+  ['auto', 'Auto'],
+  ['light', 'Light'],
+  ['dark', 'Dark'],
 ];
 
 export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, settings, onSettings }) {
@@ -27,17 +27,17 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
       <div className="topbar__inner">
         <span className="brand">
           <Icon name="d20" size={22} />
-          <span className="brand__text">Grimorio de fichas</span>
+          <span className="brand__text">Character Codex</span>
         </span>
 
         {entries.length > 0 && (
           <label className="picker">
-            <span className="visually-hidden">Personaje</span>
+            <span className="visually-hidden">Character</span>
             <select value={currentId ?? ''} onChange={(e) => onSelect(e.target.value)}>
               {entries.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.name}
-                  {e.source === 'preset' ? '' : ' (subida)'}
+                  {e.source === 'preset' ? '' : ' (uploaded)'}
                 </option>
               ))}
             </select>
@@ -45,9 +45,9 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
         )}
 
         <div className="topbar__actions">
-          <button className="button button--ghost" onClick={() => fileRef.current?.click()} title="Cargar ficha (.json)">
+          <button className="button button--ghost" onClick={() => fileRef.current?.click()} title="Load a sheet (.json)">
             <Icon name="upload" size={18} />
-            <span className="button__label">Cargar</span>
+            <span className="button__label">Load</span>
           </button>
           <input
             ref={fileRef}
@@ -61,13 +61,13 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
             }}
           />
           <div className="menu" ref={menuRef}>
-            <button className="icon-button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Ajustes">
+            <button className="icon-button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Settings">
               <Icon name="settings" />
             </button>
             {open && (
               <div className="menu__popover" role="menu">
                 <fieldset className="menu__group">
-                  <legend>Tema</legend>
+                  <legend>Theme</legend>
                   <div className="segmented">
                     {THEMES.map(([key, text]) => (
                       <button
@@ -87,21 +87,21 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     onChange={(e) => onSettings({ ...settings, houseCrit: e.target.checked })}
                   />
                   <span>
-                    Crítico de la casa
-                    <small>Dados + mitad del máximo de los dados + modificadores</small>
+                    House rule critical
+                    <small>Dice + half the dice maximum + modifiers</small>
                   </span>
                 </label>
                 {current?.source === 'upload' && (
                   <button
                     className="button button--danger"
                     onClick={() => {
-                      if (window.confirm(`¿Borrar la ficha de ${current.name} de este navegador?`)) {
+                      if (window.confirm(`Remove ${current.name} from this browser?`)) {
                         onDelete(current.id);
                         setOpen(false);
                       }
                     }}
                   >
-                    <Icon name="trash" size={18} /> Borrar esta ficha
+                    <Icon name="trash" size={18} /> Remove this sheet
                   </button>
                 )}
                 {current?.source === 'preset' && current.overridden && (
@@ -112,7 +112,7 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                       setOpen(false);
                     }}
                   >
-                    Volver a la versión del grupo
+                    Revert to the party version
                   </button>
                 )}
               </div>

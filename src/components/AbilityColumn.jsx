@@ -5,8 +5,8 @@ import { ABILITY_ORDER } from '../lib/foundry/labels.js';
 
 export function Abilities({ sheet }) {
   return (
-    <SpotlightCard className="reveal abilities" style={{ '--i': 2 }} aria-label="Características">
-      <h2 className="card__title">Características</h2>
+    <SpotlightCard className="reveal abilities" style={{ '--i': 2 }} aria-label="Ability scores">
+      <h2 className="card__title">Abilities</h2>
       <div className="ability-grid">
         {ABILITY_ORDER.map((key) => {
           const a = sheet.abilities[key];
@@ -30,8 +30,8 @@ export function Abilities({ sheet }) {
 
 export function Saves({ sheet }) {
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 3 }} aria-label="Tiradas de salvación">
-      <h2 className="card__title">Salvaciones</h2>
+    <SpotlightCard className="reveal" style={{ '--i': 3 }} aria-label="Saving throws">
+      <h2 className="card__title">Saving Throws</h2>
       <ul className="check-list check-list--two">
         {sheet.saves.map((s) => (
           <li key={s.key} className="check">
@@ -48,8 +48,8 @@ export function Saves({ sheet }) {
 
 export function Skills({ sheet }) {
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 4 }} aria-label="Habilidades">
-      <h2 className="card__title">Habilidades</h2>
+    <SpotlightCard className="reveal" style={{ '--i': 4 }} aria-label="Skills">
+      <h2 className="card__title">Skills</h2>
       <ul className="check-list">
         {sheet.skills.map((s) => (
           <li key={s.key} className={`check ${s.value > 0 ? 'check--prof' : ''}`}>
@@ -65,15 +65,15 @@ export function Skills({ sheet }) {
       <div className="passives">
         <div>
           <span className="passives__value"><NumberTicker value={sheet.passives.perception} /></span>
-          <span className="passives__label">Percepción pasiva</span>
+          <span className="passives__label">Passive Perception</span>
         </div>
         <div>
           <span className="passives__value">{sheet.passives.insight}</span>
-          <span className="passives__label">Perspicacia pasiva</span>
+          <span className="passives__label">Passive Insight</span>
         </div>
         <div>
           <span className="passives__value">{sheet.passives.investigation}</span>
-          <span className="passives__label">Investigación pasiva</span>
+          <span className="passives__label">Passive Investigation</span>
         </div>
       </div>
     </SpotlightCard>
@@ -93,18 +93,18 @@ function TraitRow({ label, values }) {
 export function Proficiencies({ sheet }) {
   const { traits, senses } = sheet;
   return (
-    <SpotlightCard className="reveal" style={{ '--i': 5 }} aria-label="Rasgos y competencias">
-      <h2 className="card__title">Sentidos y competencias</h2>
+    <SpotlightCard className="reveal" style={{ '--i': 5 }} aria-label="Senses and proficiencies">
+      <h2 className="card__title">Senses & Proficiencies</h2>
       <dl className="traits">
-        <TraitRow label="Sentidos" values={senses.map((s) => (s.value ? `${s.label} ${s.value} ${s.units}` : s.label))} />
-        <TraitRow label="Resistencias" values={traits.dr} />
-        <TraitRow label="Inmunidades" values={traits.di} />
-        <TraitRow label="Vulnerabilidades" values={traits.dv} />
-        <TraitRow label="Inmune a estados" values={traits.ci} />
-        <TraitRow label="Idiomas" values={traits.languages} />
-        <TraitRow label="Armas" values={traits.weapons} />
-        <TraitRow label="Armaduras" values={traits.armor} />
-        <TraitRow label="Herramientas" values={traits.tools.map((t) => (t.expertise ? `${t.name} (pericia)` : t.name))} />
+        <TraitRow label="Senses" values={senses.map((s) => (s.value ? `${s.label} ${s.value} ${s.units}` : s.label))} />
+        <TraitRow label="Resistances" values={traits.dr} />
+        <TraitRow label="Immunities" values={traits.di} />
+        <TraitRow label="Vulnerabilities" values={traits.dv} />
+        <TraitRow label="Condition immunities" values={traits.ci} />
+        <TraitRow label="Languages" values={traits.languages} />
+        <TraitRow label="Weapons" values={traits.weapons} />
+        <TraitRow label="Armor" values={traits.armor} />
+        <TraitRow label="Tools" values={traits.tools.map((t) => (t.expertise ? `${t.name} (expertise)` : t.name))} />
       </dl>
     </SpotlightCard>
   );

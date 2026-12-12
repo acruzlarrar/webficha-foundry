@@ -9,25 +9,25 @@ export function normalize(json) {
     try {
       data = JSON.parse(data);
     } catch {
-      throw new SheetError('El archivo no es un JSON válido.');
+      throw new SheetError('That file is not valid JSON.');
     }
   }
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
-    throw new SheetError('El archivo no contiene un actor de Foundry.');
+    throw new SheetError('That file does not contain a Foundry actor.');
   }
   const systemId = data._stats?.systemId ?? data._stats?.exportSource?.systemId;
   if (systemId && systemId !== 'dnd5e') {
-    throw new SheetError(`Este actor es del sistema "${systemId}"; solo se admite dnd5e.`);
+    throw new SheetError(`This actor uses the "${systemId}" system; only dnd5e is supported.`);
   }
   if (data.type !== 'character') {
     throw new SheetError(
       data.type
-        ? `Este actor es de tipo "${data.type}"; solo se admiten personajes (character).`
-        : 'El archivo no parece un actor exportado desde Foundry (falta "type").',
+        ? `This actor is of type "${data.type}"; only player characters are supported.`
+        : 'This does not look like an actor exported from Foundry (missing "type").',
     );
   }
   if (!data.system?.abilities) {
-    throw new SheetError('Al actor le faltan las características; ¿es un export de dnd5e?');
+    throw new SheetError('This actor has no ability scores. Is it a dnd5e export?');
   }
 
   const clone = structuredClone(data);
@@ -43,7 +43,7 @@ export function normalize(json) {
 
   return {
     id: clone._stats?.exportSource?.uuid ?? clone._id ?? clone.name,
-    name: clone.name ?? 'Sin nombre',
+    name: clone.name ?? 'Unnamed',
     img: clone.img ?? null,
     tokenImg: clone.prototypeToken?.texture?.src ?? null,
     system: clone.system,

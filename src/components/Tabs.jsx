@@ -28,9 +28,9 @@ function SearchBox({ query, setQuery, placeholder }) {
 
 export function Uses({ uses }) {
   if (!uses) return null;
-  if (uses.max == null) return <span className="uses">— usos</span>;
+  if (uses.max == null) return <span className="uses">— uses</span>;
   return (
-    <span className="uses" title={uses.recovery ? `Se recupera: ${uses.recovery}` : undefined}>
+    <span className="uses" title={uses.recovery ? `Recovers on: ${uses.recovery}` : undefined}>
       <span className="uses__count">
         {uses.value}/{uses.max}
       </span>
@@ -63,7 +63,7 @@ function Damage({ damage, label }) {
         <strong>{damage.formula ?? '—'}</strong>
       </ChangeFlash>{' '}
       {damage.types}
-      {damage.crit && damage.crit !== damage.formula && <span className="damage__crit">crít. {damage.crit}</span>}
+      {damage.crit && damage.crit !== damage.formula && <span className="damage__crit">crit {damage.crit}</span>}
     </span>
   );
 }
@@ -76,20 +76,20 @@ function AttackCard({ attack, onOpen }) {
         <span className="attack__body">
           <span className="attack__name">
             {attack.name}
-            {!attack.proficient && <span className="tag tag--warn">sin competencia</span>}
+            {!attack.proficient && <span className="tag tag--warn">not proficient</span>}
           </span>
           <span className="attack__meta">
             {ABILITIES[attack.ability].abbr} · {attack.range}
-            {attack.mastery && <> · maestría <em>{attack.mastery}</em></>}
+            {attack.mastery && <> · mastery <em>{attack.mastery}</em></>}
           </span>
           <span className="attack__damage">
             <Damage damage={attack.damage} />
-            {attack.versatile && <Damage damage={attack.versatile} label="a dos manos" />}
+            {attack.versatile && <Damage damage={attack.versatile} label="two-handed" />}
           </span>
         </span>
         <span className="attack__to-hit">
           <span className="attack__bonus"><NumberTicker value={attack.attack} format={formatMod} /></span>
-          <span className="attack__hint">ataque</span>
+          <span className="attack__hint">to hit</span>
         </span>
       </button>
     </li>
@@ -99,12 +99,12 @@ function AttackCard({ attack, onOpen }) {
 export function AttacksTab({ sheet, onOpen }) {
   const equipped = sheet.attacks.filter((a) => a.equipped);
   const rest = sheet.attacks.filter((a) => !a.equipped);
-  if (!sheet.attacks.length) return <p className="empty">Este personaje no tiene armas.</p>;
+  if (!sheet.attacks.length) return <p className="empty">This character has no weapons.</p>;
   return (
     <div className="tab-panel">
       {equipped.length > 0 && (
         <>
-          <h3 className="section-title">Equipadas</h3>
+          <h3 className="section-title">Equipped</h3>
           <ul className="attack-list">
             {equipped.map((a) => (
               <AttackCard key={a.id} attack={a} onOpen={onOpen} />
@@ -114,7 +114,7 @@ export function AttacksTab({ sheet, onOpen }) {
       )}
       {rest.length > 0 && (
         <>
-          <h3 className="section-title">En la mochila</h3>
+          <h3 className="section-title">Carried</h3>
           <ul className="attack-list">
             {rest.map((a) => (
               <AttackCard key={a.id} attack={a} onOpen={onOpen} />
@@ -128,14 +128,14 @@ export function AttacksTab({ sheet, onOpen }) {
 
 export function FeaturesTab({ sheet, onOpen }) {
   const search = useSearch();
-  if (!sheet.features.length) return <p className="empty">Sin rasgos.</p>;
+  if (!sheet.features.length) return <p className="empty">No features.</p>;
   const groups = sheet.features
     .map((g) => ({ ...g, features: g.features.filter((f) => search.match(f.name)) }))
     .filter((g) => g.features.length);
   return (
     <div className="tab-panel">
-      <SearchBox {...search} placeholder="Buscar rasgo" />
-      {!groups.length && <p className="empty">Nada coincide con la búsqueda.</p>}
+      <SearchBox {...search} placeholder="Search features" />
+      {!groups.length && <p className="empty">Nothing matches your search.</p>}
       {groups.map((group) => (
         <section key={group.key}>
           <h3 className="section-title">{group.label}</h3>
@@ -155,7 +155,7 @@ export function FeaturesTab({ sheet, onOpen }) {
 export function SpellsTab({ sheet, onOpen }) {
   const { spells } = sheet;
   const search = useSearch();
-  if (!spells.list.length) return <p className="empty">Este personaje no tiene conjuros.</p>;
+  if (!spells.list.length) return <p className="empty">This character has no spells.</p>;
   const groups = spells.groups
     .map((g) => ({ ...g, spells: g.spells.filter((sp) => search.match(sp.name, sp.school)) }))
     .filter((g) => g.spells.length);
@@ -164,14 +164,14 @@ export function SpellsTab({ sheet, onOpen }) {
       <div className="spell-stats">
         {spells.casting.map((c) => (
           <div key={c.ability} className="spell-stat">
-            <span className="stat__label">Aptitud mágica</span>
+            <span className="stat__label">Spellcasting</span>
             <span className="spell-stat__ability">{ABILITIES[c.ability].name}</span>
             <span className="spell-stat__numbers">
               <span>
-                <strong>{c.dc}</strong> CD
+                <strong>{c.dc}</strong> save DC
               </span>
               <span>
-                <strong>{formatMod(c.attack)}</strong> ataque
+                <strong>{formatMod(c.attack)}</strong> spell attack
               </span>
             </span>
           </div>
@@ -181,7 +181,7 @@ export function SpellsTab({ sheet, onOpen }) {
         <div className="slots">
           {spells.slots.map((s) => (
             <div key={s.key} className="slot">
-              <span className="slot__level">{s.pact ? `Pacto (nv. ${s.level})` : `Nivel ${s.level}`}</span>
+              <span className="slot__level">{s.pact ? `Pact (lvl ${s.level})` : `Level ${s.level}`}</span>
               <span className="slot__pips">
                 {Array.from({ length: s.max }, (_, i) => (
                   <span key={i} className={`pip ${i < s.value ? 'pip--on' : ''}`} />
@@ -194,7 +194,7 @@ export function SpellsTab({ sheet, onOpen }) {
           ))}
         </div>
       )}
-      {spells.list.length > 6 && <SearchBox {...search} placeholder="Buscar conjuro" />}
+      {spells.list.length > 6 && <SearchBox {...search} placeholder="Search spells" />}
       {groups.map((g) => (
         <section key={g.key}>
           <h3 className="section-title">
@@ -203,10 +203,10 @@ export function SpellsTab({ sheet, onOpen }) {
           <ul className="rows">
             {g.spells.map((s) => (
               <Row key={s.id} item={s} onOpen={onOpen} aside={<Uses uses={s.uses} />}>
-                {[s.school, s.activation, s.range, s.concentration && 'concentración', s.ritual && 'ritual']
+                {[s.school, s.activation, s.range, s.concentration && 'concentration', s.ritual && 'ritual']
                   .filter(Boolean)
                   .join(' · ')}
-                {s.dc != null && ` · CD ${s.dc}`}
+                {s.dc != null && ` · DC ${s.dc}`}
               </Row>
             ))}
           </ul>
@@ -217,11 +217,11 @@ export function SpellsTab({ sheet, onOpen }) {
 }
 
 const COINS = [
-  ['pp', 'pp', 'platino'],
-  ['gp', 'po', 'oro'],
-  ['ep', 'pe', 'electro'],
-  ['sp', 'pl', 'plata'],
-  ['cp', 'pc', 'cobre'],
+  ['pp', 'pp', 'platinum'],
+  ['gp', 'gp', 'gold'],
+  ['ep', 'ep', 'electrum'],
+  ['sp', 'sp', 'silver'],
+  ['cp', 'cp', 'copper'],
 ];
 
 export function InventoryTab({ sheet, onOpen }) {
@@ -244,7 +244,7 @@ export function InventoryTab({ sheet, onOpen }) {
         </div>
         <div className={`carry ${heavy ? 'carry--over' : ''}`}>
           <div className="carry__text">
-            <span className="stat__label">Carga</span>
+            <span className="stat__label">Encumbrance</span>
             <span>
               <strong>{formatNumber(inv.weight)}</strong> / {formatNumber(inv.capacity)} lb
             </span>
@@ -254,8 +254,8 @@ export function InventoryTab({ sheet, onOpen }) {
           </div>
         </div>
       </div>
-      <SearchBox {...search} placeholder="Buscar objeto" />
-      {!groups.length && <p className="empty">Nada coincide con la búsqueda.</p>}
+      <SearchBox {...search} placeholder="Search items" />
+      {!groups.length && <p className="empty">Nothing matches your search.</p>}
       {groups.map((g) => (
         <section key={g.key}>
           <h3 className="section-title">{g.label}</h3>
@@ -272,10 +272,10 @@ export function InventoryTab({ sheet, onOpen }) {
                   </span>
                 }
               >
-                {it.equipped && <span className="tag">equipado</span>}
-                {it.attuned && <span className="tag tag--violet">sintonizado</span>}
-                {it.attuned === false && <span className="tag tag--muted">sin sintonizar</span>}
-                {it.uses && it.uses.max > 1 && <span className="tag tag--muted">{it.uses.value}/{it.uses.max} usos</span>}
+                {it.equipped && <span className="tag">equipped</span>}
+                {it.attuned && <span className="tag tag--violet">attuned</span>}
+                {it.attuned === false && <span className="tag tag--muted">not attuned</span>}
+                {it.uses && it.uses.max > 1 && <span className="tag tag--muted">{it.uses.value}/{it.uses.max} uses</span>}
               </Row>
             ))}
           </ul>
@@ -289,12 +289,12 @@ export function BiographyTab({ sheet }) {
   const bio = sheet.biography;
   const html = useMemo(() => enrichHTML(bio.value), [bio.value]);
   const extras = [
-    ['Rasgos de personalidad', bio.trait],
-    ['Ideales', bio.ideal],
-    ['Vínculos', bio.bond],
-    ['Defectos', bio.flaw],
-    ['Apariencia', bio.appearance],
-    ['Fe', bio.faith],
+    ['Personality traits', bio.trait],
+    ['Ideals', bio.ideal],
+    ['Bonds', bio.bond],
+    ['Flaws', bio.flaw],
+    ['Appearance', bio.appearance],
+    ['Faith', bio.faith],
   ].filter(([, v]) => v);
   return (
     <div className="tab-panel prose-wrap">
@@ -308,7 +308,7 @@ export function BiographyTab({ sheet }) {
           ))}
         </dl>
       )}
-      {html ? <div className="prose" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="empty">Sin biografía.</p>}
+      {html ? <div className="prose" dangerouslySetInnerHTML={{ __html: html }} /> : <p className="empty">No biography.</p>}
       {extras.map(([k, v]) => (
         <section key={k}>
           <Divider />

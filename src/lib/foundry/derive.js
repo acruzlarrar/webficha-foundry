@@ -188,7 +188,7 @@ function iconKind(item) {
 }
 
 function damageTypesLabel(types) {
-  return (types ?? []).map((t) => label(DAMAGE_TYPES, t)).join(' o ');
+  return (types ?? []).map((t) => label(DAMAGE_TYPES, t)).join(' or ');
 }
 
 function critFormula(parts) {
@@ -246,19 +246,19 @@ function armorClass(system, items, abilities, rollData) {
     case 'flat':
     case 'natural':
       base = num(ac.flat, 10);
-      source = calc === 'flat' ? 'Valor fijo' : 'Armadura natural';
+      source = calc === 'flat' ? 'Flat' : 'Natural armor';
       break;
     case 'unarmoredBarb':
       base = 10 + dex + abilities.con.mod;
-      source = 'Defensa sin armadura (CON)';
+      source = 'Unarmored Defense (CON)';
       break;
     case 'unarmoredMonk':
       base = 10 + dex + abilities.wis.mod;
-      source = 'Defensa sin armadura (SAB)';
+      source = 'Unarmored Defense (WIS)';
       break;
     case 'custom':
       base = resolveFormula(ac.formula ?? '', rollData);
-      source = 'Fórmula propia';
+      source = 'Custom formula';
       break;
     default:
       if (armor) {
@@ -270,7 +270,7 @@ function armorClass(system, items, abilities, rollData) {
         source = armor.name;
       } else {
         base = 10 + dex;
-        source = 'Sin armadura';
+        source = 'Unarmored';
       }
   }
   if (base == null) return { value: null, source, calc };
@@ -434,7 +434,7 @@ function buildSpells(items, ctx) {
           .join(', '),
         materials: sys.materials?.value || null,
         activation: activationLabel(item),
-        range: sys.range?.value ? `${sys.range.value} ${sys.range.units ?? ''}`.trim() : sys.range?.units === 'self' ? 'personal' : sys.range?.units === 'touch' ? 'toque' : null,
+        range: sys.range?.value ? `${sys.range.value} ${sys.range.units ?? ''}`.trim() : sys.range?.units === 'self' ? 'self' : sys.range?.units === 'touch' ? 'touch' : null,
         uses: computeUses(sys.uses, itemRoll),
       });
     })
@@ -782,13 +782,13 @@ export function derive(actorJson, { activeToggles = [], houseCrit = true } = {})
       flaw: details.flaw || '',
       faith: details.faith || '',
       physical: [
-        ['Edad', details.age],
-        ['Altura', details.height],
-        ['Peso', details.weight],
-        ['Ojos', details.eyes],
-        ['Pelo', details.hair],
-        ['Piel', details.skin],
-        ['Género', details.gender],
+        ['Age', details.age],
+        ['Height', details.height],
+        ['Weight', details.weight],
+        ['Eyes', details.eyes],
+        ['Hair', details.hair],
+        ['Skin', details.skin],
+        ['Gender', details.gender],
       ].filter(([, v]) => v),
     },
   };
