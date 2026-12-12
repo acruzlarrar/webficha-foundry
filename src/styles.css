@@ -141,6 +141,52 @@
   color-scheme: dark;
 }
 
+/* ---------- Fondo de biblioteca (solo modo oscuro) ---------- */
+/* Valores para afinar a mano. La imagen sale de assets-src/bg-library.png con `npm run bg-image`. */
+:root {
+  --bg-art-opacity: 0.35;
+  --bg-art-hue: 25deg; /* lleva el cian de la ventana hacia el violeta y periwinkle de la paleta */
+  --bg-art-saturate: 0.65;
+  --bg-art-blur: 1.5px;
+  --bg-art-center: 85%; /* cuánto oscurece el centro hacia --bg (la ventana, detrás de las tarjetas) */
+  --bg-art-bottom: 70%; /* cuánto oscurece la parte de abajo */
+  --bg-art-image: url('/bg/library-2560.webp');
+  --bg-art-position: center;
+}
+
+@media (max-width: 767px) {
+  :root {
+    /* En vertical se ven las estanterías con velas de la izquierda, no la ventana */
+    --bg-art-image: url('/bg/library-1280.webp');
+    --bg-art-position: 22% center;
+  }
+}
+
+/* Capa fija detrás de todo (sin background-attachment: fixed, que falla en iOS) */
+body::before {
+  position: fixed;
+  inset: -12px; /* el blur no deja bordes transparentes */
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 70% at 50% 45%, color-mix(in srgb, var(--bg) var(--bg-art-center), transparent), transparent),
+    linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--bg) var(--bg-art-bottom), transparent)),
+    var(--bg-art-image) var(--bg-art-position) / cover no-repeat;
+  filter: hue-rotate(var(--bg-art-hue)) saturate(var(--bg-art-saturate)) blur(var(--bg-art-blur));
+  opacity: var(--bg-art-opacity);
+}
+
+/* Solo existe en modo oscuro y si no se ha desactivado en ajustes (clase bg-art-off en :root) */
+:root[data-theme='dark']:not(.bg-art-off) body::before {
+  content: '';
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.bg-art-off) body::before {
+    content: '';
+  }
+}
+
 /* ---------- Base ---------- */
 *,
 *::before,

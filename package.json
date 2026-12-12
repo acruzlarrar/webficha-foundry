@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "og-image": "node scripts/og-image.mjs"
+    "og-image": "node scripts/og-image.mjs",
+    "bg-image": "node scripts/bg-image.mjs"
   },
   "dependencies": {
     "@3d-dice/dice-box": "^1.1.4",
@@ -22,6 +23,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@vitejs/plugin-react": "^4.5.2",
     "jsdom": "^26.1.0",
+    "sharp": "^0.34.5",
     "vite": "^6.3.5",
     "vitest": "^4.1.12"
   },

@@ -46,6 +46,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `70ce343` | Arreglo 4: "Constitution" ya no se corta en las salvaciones |
 | `b90400b` | Arreglo 5: barra superior en móvil estrecho (selector en segunda fila) |
 | `0f8259b` | Arreglo 6: el aviso en móvil no tapa los botones flotantes |
+| (siguiente) | Fondo de biblioteca en modo oscuro, desactivable en ajustes |
 
 ## Decisiones y por qué
 
@@ -115,6 +116,16 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Cada ficha se identifica por su propio id (fila de Supabase o uuid en el navegador), no por el id de Foundry. La migración 002 quita `unique (profile, foundry_id)`.
 - El diálogo se queda abierto ("Saving…", con Save y Cancel deshabilitados) hasta que la ficha se guarda bien. Si falla, muestra el error dentro y deja reintentar. Si la base de datos aún no tiene la migración (error `23505`), el mensaje lo explica en lugar de enseñar el texto de Postgres.
 
+### Fondo de biblioteca (modo oscuro)
+- **Qué es:** una ilustración de una biblioteca con velas y una ventana estrellada, detrás de la ficha, **solo en modo oscuro**. Va en `body::before` (fijo, `z-index: -1`, sin `background-attachment: fixed`, que falla en iOS).
+- **Capas, de arriba abajo:** un degradado radial en el centro que oscurece hacia `--bg` (la ventana no brilla detrás de las tarjetas), un degradado vertical más oscuro abajo y la imagen en `cover`. Un filtro lleva el cian hacia el violeta de la paleta.
+- **Valores** (variables al principio de [styles.css](src/styles.css)): `--bg-art-opacity: 0.35`, `--bg-art-hue: 25deg`, `--bg-art-saturate: 0.65`, `--bg-art-blur: 1.5px`, `--bg-art-center: 85%`, `--bg-art-bottom: 70%`. Revisados con capturas a 2560, 1440 y 390 px, se han quedado los de partida.
+- **Imágenes:** `public/bg/library-2560.webp` (unos 120 KB) y `library-1280.webp` (unos 46 KB), calidad 70. Por debajo de 768 px se usa la de 1280 con `background-position: 22% center`, para que en vertical se vean las estanterías con velas.
+- **De dónde sale:** el original está en `assets-src/bg-library.png` (6720×2880, 17 MB). Esa carpeta está en `.gitignore`: no se sube al repo ni acaba en `public/` ni en el build. Se regenera con `npm run bg-image` ([scripts/bg-image.mjs](scripts/bg-image.mjs), con sharp), que baja la calidad si se pasa de 300 KB o 120 KB.
+- **Firma del artista:** está en la esquina inferior derecha y **no se ha recortado**. Quitar la firma de una obra ajena solo procede si la imagen es del usuario o tiene permiso del autor; pendiente de confirmar, y de dar crédito al artista.
+- **Ajustes → "Background art"** (clave `bgArt`, activado por defecto). Desactivado pone la clase `bg-art-off` en `:root` y el `::before` desaparece ([appearance.js](src/lib/app/appearance.js)).
+- Las tarjetas son opacas en modo oscuro, así que no hizo falta tocarlas. Dados 3D (z 90), modal y avisos (z 70), dropzone (z 60) y sticky notes (z 20) quedan por encima.
+
 ### Detalles de interfaz corregidos
 - Las imágenes externas (cdn.5e.tools, retratos de Foundry) recuerdan si fallan: se cambian por el icono del tipo de objeto o por la inicial del retrato.
 - En las salvaciones, la lista de dos columnas usa flex. La rejilla de cuatro columnas reservaba hueco para la insignia de ventaja aunque no la hubiera, y "Constitution" se cortaba por 2 px. Comprobado sin cortes entre 960 y 1600 px.
@@ -154,14 +165,16 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 149 tests
+npm test           # 150 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
+npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-library.png)
 ```
 
 ## Pendiente o por decidir
 
 - **Aplicar en Supabase** `migrations/002_private_access.sql` y después `setup-secrets.sql` con el código del grupo y los 7 perfiles. Luego repartir el código al grupo y hacer la comprobación con `curl` del README.
+- Fondo: confirmar si la imagen es propia o se tiene permiso del autor (para recortar o no su firma) y añadir el crédito del artista.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.
 - La rama `estilo-high-fantasy` tiene un despliegue Preview en Vercel con el cliente antiguo, que dejará de funcionar tras la migración 002. No pasa nada, es solo de muestra.

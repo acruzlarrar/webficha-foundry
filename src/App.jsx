@@ -13,6 +13,7 @@ import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
+import { useTheme, useBackgroundArt } from './lib/app/appearance.js';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -33,14 +34,6 @@ async function loadPresets() {
   } catch {
     return [];
   }
-}
-
-function useTheme(theme) {
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'auto') root.removeAttribute('data-theme');
-    else root.setAttribute('data-theme', theme);
-  }, [theme]);
 }
 
 const localEntries = (library) =>
@@ -83,6 +76,7 @@ export default function App() {
   const [loading, setLoading] = useState(true);
 
   useTheme(settings.theme);
+  useBackgroundArt(settings.bgArt);
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });

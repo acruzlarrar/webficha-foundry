@@ -162,6 +162,17 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     <small>Dice + half the dice maximum + modifiers</small>
                   </span>
                 </label>
+                <label className="menu__check">
+                  <input
+                    type="checkbox"
+                    checked={settings.bgArt !== false}
+                    onChange={(e) => onSettings({ ...settings, bgArt: e.target.checked })}
+                  />
+                  <span>
+                    Background art
+                    <small>A candlelit library behind the sheet (dark mode)</small>
+                  </span>
+                </label>
                 {current?.source === 'preset' && current.overridden && (
                   <button
                     className="button button--ghost"

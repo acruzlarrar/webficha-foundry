@@ -5,6 +5,9 @@ import braum from '../../fixtures/braum.json';
 import { derive } from '../lib/foundry/derive.js';
 import Sheet from '../components/Sheet.jsx';
 import { DiceProvider } from '../components/dice/DiceProvider.jsx';
+import TopBar from '../components/TopBar.jsx';
+import { useBackgroundArt } from '../lib/app/appearance.js';
+import { useState } from 'react';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -94,6 +97,29 @@ describe('Sheet', () => {
     expect(last.stickies).toHaveLength(2);
     expect(last.stickies[1]).toMatchObject({ anchor: 'page', folded: true });
     expect(last.stickies[1].items[0].text).toBe('Buy potions');
+    act(() => root.unmount());
+  });
+});
+
+describe('Background art', () => {
+  // Igual que en App: el ajuste bgArt controla la clase bg-art-off de :root.
+  function Harness() {
+    const [settings, setSettings] = useState({ theme: 'dark', houseCrit: true, bgArt: true });
+    useBackgroundArt(settings.bgArt);
+    return <TopBar entries={[]} currentId={null} onSelect={() => {}} onUpload={() => {}} onDelete={() => {}} settings={settings} onSettings={setSettings} />;
+  }
+
+  it('el interruptor de ajustes quita y vuelve a poner el fondo', async () => {
+    const { el, root } = render(<Harness />);
+    const rootClass = document.documentElement.classList;
+    expect(rootClass.contains('bg-art-off')).toBe(false);
+    await act(async () => el.querySelector('[aria-label="Settings"]').click());
+    const toggle = [...el.querySelectorAll('.menu__check')].find((l) => l.textContent.includes('Background art')).querySelector('input');
+    expect(toggle.checked).toBe(true);
+    await act(async () => toggle.click());
+    expect(rootClass.contains('bg-art-off')).toBe(true);
+    await act(async () => toggle.click());
+    expect(rootClass.contains('bg-art-off')).toBe(false);
     act(() => root.unmount());
   });
 });
