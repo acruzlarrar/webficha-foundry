@@ -11,6 +11,7 @@ Un visor de fichas de personaje de **Foundry VTT dnd5e** (reglas 2024, Foundry v
 - Repositorio: https://github.com/acruzlarrar/webficha-foundry (rama `main`)
 - Web: https://webficha-foundry.vercel.app (Vercel publica solo con cada push a `main`)
 - Especificación original: [PROMPT-fichas-foundry.md](PROMPT-fichas-foundry.md)
+- Lista de arreglos posterior: [PROMPT-fixes-character-codex.md](PROMPT-fixes-character-codex.md)
 
 ## Stack
 
@@ -38,6 +39,13 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `feb025c` | Sticky notes redimensionables desde la esquina |
 | `7e05520` | Varias fichas del mismo personaje, con nombre propio al cargar y renombrables |
 | `2504e5f` | Botón de borrar ficha junto al selector |
+| `d165966` (rama `estilo-high-fantasy`) | Estilo High Fantasy probado y aparcado |
+| `7d0aec3` | Arreglo 1: acceso a Supabase solo con el código del grupo (tablas cerradas, RPC, esquema privado) |
+| `acf38aa` | Arreglo 2: el diálogo de carga no pierde el archivo si falla el guardado |
+| `d5144f5` | Arreglo 3: imágenes externas rotas → icono del objeto o inicial del retrato |
+| `70ce343` | Arreglo 4: "Constitution" ya no se corta en las salvaciones |
+| `b90400b` | Arreglo 5: barra superior en móvil estrecho (selector en segunda fila) |
+| `0f8259b` | Arreglo 6: el aviso en móvil no tapa los botones flotantes |
 
 ## Decisiones y por qué
 
@@ -64,7 +72,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
   - Solbera Imitation;
   - Zatanna Misdirection.
 - Toques interactivos al estilo de reactbits o magicui (números animados, spotlight, inclinación, indicador deslizante), siempre respetando `prefers-reduced-motion`. Lo primero es que funcione; después, que no canse la vista.
-- **Estilo "High Fantasy" probado y descartado (por ahora).** Se hizo una versión con estandartes de terciopelo, ribetes y filigranas doradas y tipografía Cinzel. El usuario prefirió la actual por ser más limpia y legible, pero pidió **no borrarla**. Está en la rama local `estilo-high-fantasy` (commit `d165966`, worktree en `../webficha-foundry-regal`); todo el estilo vive en `src/regal.css`, importado después de `styles.css`, más las dependencias `@fontsource/cinzel` y `@fontsource/cinzel-decorative`. Para retomarla: `git worktree list` o `git checkout estilo-high-fantasy`.
+- **Estilo "High Fantasy" probado y descartado (por ahora).** Se hizo una versión con estandartes de terciopelo, ribetes y filigranas doradas y tipografía Cinzel. El usuario prefirió la actual por ser más limpia y legible, pero pidió **no borrarla**. Está en la rama `estilo-high-fantasy` (commit `d165966`, subida a GitHub; worktree local en `../webficha-foundry-regal`); todo el estilo vive en `src/regal.css`, importado después de `styles.css`, más las dependencias `@fontsource/cinzel` y `@fontsource/cinzel-decorative`. Para retomarla: `git worktree list` o `git checkout estilo-high-fantasy`.
 
 ### Dados 3D (`src/lib/dice/`, `src/components/dice/`)
 - Se tira haciendo clic en características, salvaciones, habilidades, iniciativa, dados de golpe, salvaciones contra muerte, ataques, daño y conjuros, como en Foundry.
@@ -82,10 +90,21 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Por el camino se probaron tres sistemas de acceso:
   1. **Enlace mágico por email con código de invitación.** Se descartó porque el SMTP gratuito de Supabase solo envía unos 2 correos por hora, los enlaces fallaban y las plantillas no se pueden editar sin SMTP propio.
   2. **Email y contraseña.** Se descartó por demasiada fricción para un grupo de amigos.
-  3. **Lo actual:** no hay cuentas. La pantalla de inicio pide **escribir el nombre del personaje**, sin mostrar las opciones. Hay 7 perfiles fijos: los 6 personajes y el DM.
-- El nombre no distingue mayúsculas ni tildes (`profileId` en [profiles.js](src/lib/app/profiles.js)), y cada dispositivo recuerda el perfil.
-- La lista de nombres válidos solo existe en la función SQL `profile_exists` de [supabase/schema.sql](supabase/schema.sql). **No está en el código que descarga el navegador.** Pero el esquema está en el repo público, así que quien lo mire puede verla.
-- RLS abierto al rol `anon`. Las restricciones CHECK limitan los perfiles válidos y el tamaño de los datos. **No es un sistema de seguridad**: quien sepa un nombre entra en ese perfil. Si hiciera falta, se podría añadir un PIN por perfil o un código común del grupo.
+  3. **Nombre del personaje sin más** (`ea370ce`). Se descartó porque no protegía nada: la clave publishable va en la web y las políticas `using (true)` dejaban leer o borrar todas las tablas llamando a la API directamente. Además la lista de nombres estaba en el `schema.sql` público.
+  4. **Lo actual** (`7d0aec3`): sin cuentas, pero se entra con **nombre del personaje + código del grupo**. Hay 7 perfiles: los 6 personajes y el DM.
+- **Cómo está cerrado:**
+  - `public.characters` y `public.notes` tienen RLS sin políticas y ningún permiso para `anon`/`authenticated`.
+  - Todo pasa por funciones `security definer` con `search_path = ''`: `enter`, `list_characters`, `save_character`, `replace_character`, `update_character`, `delete_character`, `load_notes` y `save_notes`. Cada una llama primero a `private.check_access(perfil, código)`, y las que reciben `p_id` comprueban que la fila es de ese perfil (`private.check_owner`).
+  - El código se guarda con bcrypt (`extensions.crypt`) en `private.settings`, y los perfiles en `private.profiles`. El esquema `private` no lo expone la API.
+  - **Ni el código ni los perfiles están en el repo**: se meten a mano con `supabase/setup-secrets.sql`, que está en `.gitignore` (plantilla en `setup-secrets.example.sql`). Los nombres sí siguen en el historial de git antiguo, pero sin el código no sirven.
+  - `characters.profile` es una clave foránea a `private.profiles(id)` con `on update cascade`: renombrar un perfil mueve sus fichas.
+  - `schema.sql` y `migrations/002_private_access.sql` comparten el bloque de funciones, y un test ([supabase-sql.test.js](src/__tests__/supabase-sql.test.js)) comprueba que es idéntico y que no queda nada abierto.
+- **En el cliente:**
+  - [cloud.js](src/lib/app/cloud.js) solo usa `supabase.rpc`.
+  - El dispositivo guarda `{ id, code }`; los perfiles guardados con el formato antiguo, solo el nombre, se conservan y se pide el código.
+  - Si una llamada devuelve `invalid_access` (`AccessError`), se borra el código del dispositivo y se vuelve al inicio con "The party code changed. Ask your DM for the new one."
+- El nombre no distingue mayúsculas ni tildes (`profileId` en [profiles.js](src/lib/app/profiles.js)).
+- No hay límite de intentos, así que el código debe ser de tres o cuatro palabras.
 - Sin las variables `VITE_SUPABASE_*` la web funciona entera guardando en el navegador; es el modo solo navegador.
 - En modo perfiles no se muestran las fichas precargadas de `public/characters`; solo aparecen en el modo solo navegador.
 
@@ -93,7 +112,14 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Como cada perfil es un personaje, cargar un JSON nuevo ya **no sustituye** al anterior por defecto. Un diálogo ([LoadDialog.jsx](src/components/LoadDialog.jsx)) pide el nombre con el que aparece en la lista (propone "Nombre · fecha" si ya existe) y deja elegir entre quedarse las dos o sustituir una concreta.
 - Una ficha nueva hereda el retrato y los estados de la versión más reciente del mismo personaje; sus notas empiezan vacías. Sustituir conserva retrato, estados y notas.
 - El lápiz junto al selector renombra la ficha actual y la papelera la borra (con confirmación; se lleva su retrato y sus notas). Antes el borrado estaba escondido en el menú del engranaje.
-- Cada ficha se identifica por su propio id (fila de Supabase o uuid en el navegador), no por el id de Foundry. En Supabase se quitó `unique (profile, foundry_id)`; los proyectos antiguos necesitan el `alter table` del README.
+- Cada ficha se identifica por su propio id (fila de Supabase o uuid en el navegador), no por el id de Foundry. La migración 002 quita `unique (profile, foundry_id)`.
+- El diálogo se queda abierto ("Saving…", con Save y Cancel deshabilitados) hasta que la ficha se guarda bien. Si falla, muestra el error dentro y deja reintentar. Si la base de datos aún no tiene la migración (error `23505`), el mensaje lo explica en lugar de enseñar el texto de Postgres.
+
+### Detalles de interfaz corregidos
+- Las imágenes externas (cdn.5e.tools, retratos de Foundry) recuerdan si fallan: se cambian por el icono del tipo de objeto o por la inicial del retrato.
+- En las salvaciones, la lista de dos columnas usa flex. La rejilla de cuatro columnas reservaba hueco para la insignia de ventaja aunque no la hubiera, y "Constitution" se cortaba por 2 px. Comprobado sin cortes entre 960 y 1600 px.
+- Por debajo de 480 px, el selector de ficha pasa a una segunda fila a todo el ancho, con el lápiz y la papelera al lado. No hay scroll horizontal ni a 320 px.
+- Por debajo de 640 px, el aviso (toast) va a la izquierda y deja libre la columna de los botones de notas y dados.
 
 ### Vista previa en Discord
 - Imagen [public/og-image.png](public/og-image.png) (1200×630) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, usando las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
@@ -102,7 +128,12 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 
 ## Configuración externa (sin secretos)
 
-- **Supabase:** el proyecto se crea en supabase.com y se ejecuta `supabase/schema.sql` en el SQL Editor. **Volver a ejecutarlo borra los datos.**
+- **Supabase:**
+  - **Proyecto nuevo:** `supabase/schema.sql` (⚠️ **borra todo**) y después tu `supabase/setup-secrets.sql`.
+  - **Proyecto en marcha:** las migraciones de `supabase/migrations/` en orden; no borran datos. Después de la 002 hace falta `setup-secrets.sql`.
+  - **Cambiar el código del grupo:** volver a ejecutar el primer `insert` de `setup-secrets.sql`.
+  - **Añadir perfiles:** `insert into private.profiles (id) values ('nuevo')`.
+  - Detalles y comprobación con `curl` en el README.
 - **Vercel:**
   - `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (la clave *publishable*);
   - tienen que ser de tipo **Config**, no Secret, y estar en Production y Preview;
@@ -114,7 +145,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 
 ## Reglas de seguridad del proyecto
 
-- Nunca subir `.env.local`, claves `secret` ni `service_role`, ni contraseñas o códigos privados. El repo es público.
+- Nunca subir `.env.local`, `supabase/setup-secrets.sql`, claves `secret` ni `service_role`, ni el código del grupo ni la lista de perfiles. El repo es público.
 - La clave *publishable* puede ir en la web, porque está pensada para el navegador.
 - Los commits de Claude terminan con `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -123,16 +154,14 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 130 tests
+npm test           # 149 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 ```
 
 ## Pendiente o por decidir
 
-- Confirmar que se ha ejecutado el `schema.sql` de perfiles en Supabase y probar la web publicada con un nombre válido y con uno que no exista.
+- **Aplicar en Supabase** `migrations/002_private_access.sql` y después `setup-secrets.sql` con el código del grupo y los 7 perfiles. Luego repartir el código al grupo y hacer la comprobación con `curl` del README.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.
-- Opcional: sacar los nombres del esquema público si se quiere que no se puedan descubrir.
-- Ejecutar en Supabase el `alter table ... drop constraint characters_profile_foundry_id_key` (ver README) para poder guardar varias fichas del mismo personaje.
-- Rama `estilo-high-fantasy` guardada solo en local; subirla a GitHub si se quiere copia de seguridad.
+- La rama `estilo-high-fantasy` tiene un despliegue Preview en Vercel con el cliente antiguo, que dejará de funcionar tras la migración 002. No pasa nada, es solo de muestra.
