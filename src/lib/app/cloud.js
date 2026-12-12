@@ -1,16 +1,36 @@
 import { supabase } from './supabase.js';
 import { storage } from './storage.js';
 
-const fail = (error) => {
-  if (error) throw new Error(error.message);
-};
+/**
+ * Acceso a Supabase solo mediante funciones (RPC): las tablas están cerradas y cada llamada
+ * lleva el perfil y el código del grupo (`auth = { id, code }`). Ver supabase/migrations/002_private_access.sql.
+ */
 
-const COLUMNS = 'id, foundry_id, name, data, exported_at, portrait, toggles';
+/** El código del grupo o el perfil no son válidos (o el código ha cambiado). */
+export class AccessError extends Error {
+  constructor() {
+    super('invalid_access');
+    this.name = 'AccessError';
+  }
+}
 
-export async function profileExists(id) {
-  const { data, error } = await supabase.rpc('profile_exists', { name: id });
+export const isAccessError = (e) => e instanceof AccessError;
+
+const DUPLICATE_MESSAGE =
+  'This profile still allows only one sheet per character. Choose "Replace", or ask your DM to run the latest database update.';
+
+function fail(error) {
+  if (!error) return;
+  if (/invalid_access/.test(error.message ?? '')) throw new AccessError();
+  if (error.code === '23505') throw new Error(DUPLICATE_MESSAGE);
+  if (/not_found/.test(error.message ?? '')) throw new Error('That sheet no longer exists. Reload the page.');
+  throw new Error(error.message);
+}
+
+async function call(fn, auth, args = {}) {
+  const { data, error } = await supabase.rpc(fn, { p_profile: auth.id, p_code: auth.code, ...args });
   fail(error);
-  return !!data;
+  return data;
 }
 
 const toEntry = (row) => ({
@@ -25,63 +45,62 @@ const toEntry = (row) => ({
   source: 'cloud',
 });
 
-/** Fichas de un perfil. Si no hay conexión, devuelve la última copia guardada en el navegador. */
-export async function listCharacters(profile) {
+const sheetArgs = ({ foundryId, name, json, exportedAt }) => ({
+  p_foundry_id: foundryId,
+  p_name: name,
+  p_data: json,
+  p_exported_at: exportedAt ? new Date(exportedAt).toISOString() : null,
+});
+
+/** Comprueba perfil + código. Lanza AccessError si no son válidos. */
+export async function enter(id, code) {
+  return !!(await call('enter', { id, code }));
+}
+
+/** Fichas de un perfil. Sin conexión devuelve la última copia guardada (pero nunca si falla el acceso). */
+export async function listCharacters(auth) {
   try {
-    const { data, error } = await supabase.from('characters').select(COLUMNS).eq('profile', profile).order('name');
-    fail(error);
-    const entries = data.map(toEntry);
-    storage.saveCloudCache(profile, entries);
+    const rows = await call('list_characters', auth);
+    const entries = (rows ?? []).map(toEntry);
+    storage.saveCloudCache(auth.id, entries);
     return { entries, offline: false };
   } catch (err) {
-    const cached = storage.cloudCache(profile);
+    if (isAccessError(err)) throw err;
+    const cached = storage.cloudCache(auth.id);
     if (cached) return { entries: cached, offline: true };
     throw err;
   }
 }
 
-const sheetColumns = ({ foundryId, name, json, exportedAt }) => ({
-  foundry_id: foundryId,
-  name,
-  data: json,
-  exported_at: exportedAt ? new Date(exportedAt).toISOString() : null,
-});
-
 /** Guarda una ficha nueva; un mismo personaje puede tener varias (p. ej. una por sesión). */
-export async function saveCharacter(profile, sheet, { portrait = null, toggles = [] } = {}) {
-  const { data, error } = await supabase
-    .from('characters')
-    .insert({ profile, ...sheetColumns(sheet), portrait, toggles })
-    .select(COLUMNS)
-    .single();
-  fail(error);
-  return toEntry(data);
+export async function saveCharacter(auth, sheet, { portrait = null, toggles = [] } = {}) {
+  return toEntry(await call('save_character', auth, { ...sheetArgs(sheet), p_portrait: portrait, p_toggles: toggles }));
 }
 
 /** Sustituye el JSON y el nombre de una ficha existente; conserva retrato, estados y notas. */
-export async function replaceCharacter(rowId, sheet) {
-  const { data, error } = await supabase.from('characters').update(sheetColumns(sheet)).eq('id', rowId).select(COLUMNS).single();
-  fail(error);
-  return toEntry(data);
+export async function replaceCharacter(auth, rowId, sheet) {
+  return toEntry(await call('replace_character', auth, { p_id: rowId, ...sheetArgs(sheet) }));
 }
 
-export async function updateCharacter(rowId, patch) {
-  const { error } = await supabase.from('characters').update(patch).eq('id', rowId);
-  fail(error);
+/** Cambia nombre, retrato o estados. `portrait: null` quita el retrato. */
+export async function updateCharacter(auth, rowId, patch) {
+  await call('update_character', auth, {
+    p_id: rowId,
+    p_name: patch.name ?? null,
+    p_portrait: patch.portrait ?? null,
+    p_toggles: patch.toggles ?? null,
+    p_clear_portrait: 'portrait' in patch && patch.portrait == null,
+  });
 }
 
-export async function deleteCharacter(rowId) {
-  const { error } = await supabase.from('characters').delete().eq('id', rowId);
-  fail(error);
+export async function deleteCharacter(auth, rowId) {
+  await call('delete_character', auth, { p_id: rowId });
 }
 
-export async function loadNotes(rowId) {
-  const { data, error } = await supabase.from('notes').select('data').eq('character_id', rowId).maybeSingle();
-  fail(error);
-  return data?.data ?? {};
+export async function loadNotes(auth, rowId) {
+  return (await call('load_notes', auth, { p_id: rowId })) ?? {};
 }
 
-export async function saveNotes(rowId, notes) {
-  const { error } = await supabase.from('notes').upsert({ character_id: rowId, data: notes }, { onConflict: 'character_id' });
-  fail(error);
+export async function saveNotes(auth, rowId, notes) {
+  await call('save_notes', auth, { p_id: rowId, p_data: notes });
 }

@@ -48,7 +48,7 @@ export default function Account({ profile, onSwitch, localCount, onMigrate, offl
           <div className="auth-form">
             <span className="account__title">{name}</span>
             <p className="account__text">
-              Your sheets, portraits and notes are saved to the {name} profile and open on any device where you enter this name.
+              Your sheets, portraits and notes are saved to the {name} profile and open on any device where you enter this name and the party code.
               {offline && ' You are offline right now, so you are seeing your last saved copy.'}
             </p>
             {localCount > 0 && (

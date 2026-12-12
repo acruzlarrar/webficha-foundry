@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Icon } from './Icons.jsx';
 import { profileId, displayName } from '../lib/app/profiles.js';
-import { profileExists } from '../lib/app/cloud.js';
+import { enter, isAccessError } from '../lib/app/cloud.js';
 import { storage } from '../lib/app/storage.js';
 
 const FEATURES = [
@@ -10,24 +10,31 @@ const FEATURES = [
   ['loot', 'Sticky notes', 'Stick reminders anywhere on your sheet, like on paper.'],
 ];
 
-export default function Landing({ onEnter }) {
-  const [name, setName] = useState('');
+export default function Landing({ onEnter, initialName = '', notice = null }) {
+  const [name, setName] = useState(initialName ? displayName(initialName) : '');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(notice);
+  const id = profileId(name);
 
   const submit = async (e) => {
     e.preventDefault();
-    const id = profileId(name);
-    if (!id) return;
+    const partyCode = code.trim();
+    if (!id || !partyCode) return;
     setBusy(true);
     setError(null);
     try {
-      if (await profileExists(id)) onEnter(id);
-      else setError("No adventurer by that name in this party. Check the spelling with your DM.");
-    } catch {
-      // Sin conexión: si este dispositivo ya conocía el perfil, se entra con la copia guardada.
-      if (storage.cloudCache(id)) onEnter(id);
-      else setError("Couldn't reach the codex. Check your connection and try again.");
+      await enter(id, partyCode);
+      onEnter(id, partyCode);
+    } catch (err) {
+      if (isAccessError(err)) {
+        setError("That name and party code don't match. Check both with your DM.");
+      } else if (storage.cloudCache(id)) {
+        // Sin conexión: si este dispositivo ya conocía el perfil, se entra con la copia guardada.
+        onEnter(id, partyCode);
+      } else {
+        setError("Couldn't reach the codex. Check your connection and try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -69,7 +76,7 @@ export default function Landing({ onEnter }) {
 
       <section className="landing__card card">
         <h2 className="landing__card-title">Who goes there?</h2>
-        <p className="landing__card-sub">Speak your character's name to open your codex.</p>
+        <p className="landing__card-sub">Speak your character's name and the party code to open your codex.</p>
         <form className="auth-form" onSubmit={submit}>
           <label className="auth-form__field">
             <span>Character name</span>
@@ -77,16 +84,30 @@ export default function Landing({ onEnter }) {
               className="landing__name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              autoComplete="off"
+              autoComplete="username"
               autoCapitalize="words"
               spellCheck={false}
               placeholder="Your character's name"
               required
-              autoFocus
+              autoFocus={!initialName}
             />
           </label>
-          <button className="button button--accent" type="submit" disabled={busy || !profileId(name)}>
-            {busy ? 'Opening…' : profileId(name) ? `Enter as ${displayName(profileId(name))}` : 'Enter'}
+          <label className="auth-form__field">
+            <span>Party code</span>
+            <input
+              className="landing__code"
+              type="password"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="current-password"
+              spellCheck={false}
+              placeholder="Ask your DM"
+              required
+              autoFocus={!!initialName}
+            />
+          </label>
+          <button className="button button--accent" type="submit" disabled={busy || !id || !code.trim()}>
+            {busy ? 'Opening…' : id ? `Enter as ${displayName(id)}` : 'Enter'}
           </button>
           {error && <p className="auth-form__message auth-form__message--error">{error}</p>}
         </form>

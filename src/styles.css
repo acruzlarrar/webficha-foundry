@@ -4078,6 +4078,11 @@ button.panel-roll:hover {
   text-align: center;
 }
 
+.landing__code {
+  text-align: center;
+  letter-spacing: 0.08em;
+}
+
 /* ---------- Diálogo al cargar una ficha ---------- */
 .modal-backdrop {
   position: fixed;

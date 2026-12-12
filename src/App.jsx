@@ -65,8 +65,10 @@ function mergeEntries(presets, personal) {
 }
 
 export default function App() {
+  // Perfil del dispositivo: { id, code }. Sin código (o con uno que ya no vale) se vuelve al inicio.
   const [profile, setProfile] = useState(() => (supabase ? storage.profile() : null));
-  const cloud = !!supabase && !!profile;
+  const cloud = !!supabase && !!profile?.code;
+  const [accessNotice, setAccessNotice] = useState(null);
   const [presets, setPresets] = useState([]);
   const [library, setLibrary] = useState(() => storage.library());
   const [cloudEntries, setCloudEntries] = useState([]);
@@ -84,6 +86,18 @@ export default function App() {
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });
+  }, []);
+
+  // Si Supabase dice que el código ya no vale, se olvida en este dispositivo y se vuelve al inicio.
+  const lockOut = useCallback((e) => {
+    if (!cloudApi.isAccessError(e)) return false;
+    setProfile((p) => {
+      const next = p ? { id: p.id, code: null } : null;
+      storage.saveProfile(next);
+      return next;
+    });
+    setAccessNotice('The party code changed. Ask your DM for the new one.');
+    return true;
   }, []);
 
   useEffect(() => {
@@ -106,9 +120,9 @@ export default function App() {
       setCloudEntries(entries);
       setOffline(off);
     } catch (e) {
-      flash(`Couldn't load your sheets: ${e.message}`, 'error');
+      if (!lockOut(e)) flash(`Couldn't load your sheets: ${e.message}`, 'error');
     }
-  }, [cloud, profile, flash]);
+  }, [cloud, profile, flash, lockOut]);
 
   useEffect(() => {
     if (cloud) reloadCloud();
@@ -174,13 +188,13 @@ export default function App() {
     if (cloud) {
       try {
         const saved = replaceId
-          ? await cloudApi.replaceCharacter(replaceId, sheetData)
+          ? await cloudApi.replaceCharacter(profile, replaceId, sheetData)
           : await cloudApi.saveCharacter(profile, sheetData, { portrait: twin?.portrait ?? null, toggles: twin?.toggles ?? [] });
         setCloudEntries((list) => [...list.filter((e) => e.id !== saved.id), saved]);
         setCurrentId(saved.id);
         flash(replaceId ? `Replaced with ${name}.` : `Saved ${name}.`);
       } catch (e) {
-        flash(`Couldn't save: ${e.message}`, 'error');
+        if (!lockOut(e)) flash(`Couldn't save: ${e.message}`, 'error');
       }
       return;
     }
@@ -203,10 +217,10 @@ export default function App() {
     if (name === entry.name) return;
     if (entry.rowId) {
       try {
-        await cloudApi.updateCharacter(entry.rowId, { name });
+        await cloudApi.updateCharacter(profile, entry.rowId, { name });
         patchCloudEntry(entry.rowId, { name });
       } catch (e) {
-        flash(`Couldn't rename: ${e.message}`, 'error');
+        if (!lockOut(e)) flash(`Couldn't rename: ${e.message}`, 'error');
       }
       return;
     }
@@ -220,10 +234,10 @@ export default function App() {
   const handleDelete = async (entry) => {
     if (entry.rowId) {
       try {
-        await cloudApi.deleteCharacter(entry.rowId);
+        await cloudApi.deleteCharacter(profile, entry.rowId);
         setCloudEntries((list) => list.filter((e) => e.rowId !== entry.rowId));
       } catch (e) {
-        flash(`Couldn't delete: ${e.message}`, 'error');
+        if (!lockOut(e)) flash(`Couldn't delete: ${e.message}`, 'error');
         return;
       }
     } else {
@@ -244,7 +258,7 @@ export default function App() {
     const next = toggles.includes(id) ? toggles.filter((t) => t !== id) : [...toggles, id];
     if (inCloud) {
       patchCloudEntry(current.rowId, { toggles: next });
-      cloudApi.updateCharacter(current.rowId, { toggles: next }).catch((e) => flash(e.message, 'error'));
+      cloudApi.updateCharacter(profile, current.rowId, { toggles: next }).catch((e) => lockOut(e) || flash(e.message, 'error'));
     } else {
       setLocalToggles(next);
       storage.saveToggles(current.id, next);
@@ -255,18 +269,18 @@ export default function App() {
     try {
       const dataUrl = file ? await resizeImage(file, 400) : null;
       if (inCloud) {
-        await cloudApi.updateCharacter(current.rowId, { portrait: dataUrl });
+        await cloudApi.updateCharacter(profile, current.rowId, { portrait: dataUrl });
         patchCloudEntry(current.rowId, { portrait: dataUrl });
       } else {
         if (!storage.savePortrait(current.id, dataUrl)) throw new Error('Not enough storage to save the portrait.');
         setLocalPortrait(dataUrl);
       }
     } catch (e) {
-      flash(e.message, 'error');
+      if (!lockOut(e)) flash(e.message, 'error');
     }
   };
 
-  // Pasa a la cuenta las fichas que había en este navegador, con su retrato, estados y notas.
+  // Pasa al perfil las fichas que había en este navegador, con su retrato, estados y notas.
   const handleMigrate = async () => {
     const local = storage.library();
     const ids = Object.keys(local);
@@ -280,13 +294,13 @@ export default function App() {
         const t = storage.toggles(id);
         if (p) patch.portrait = p;
         if (t.length) patch.toggles = t;
-        if (Object.keys(patch).length) await cloudApi.updateCharacter(saved.rowId, patch);
+        if (Object.keys(patch).length) await cloudApi.updateCharacter(profile, saved.rowId, patch);
         const notes = storage.notes(id);
-        if (notes && (notes.notes || notes.todos?.length || notes.stickies?.length)) await cloudApi.saveNotes(saved.rowId, notes);
+        if (notes && (notes.notes || notes.todos?.length || notes.stickies?.length)) await cloudApi.saveNotes(profile, saved.rowId, notes);
         delete local[id];
         moved++;
       } catch (err) {
-        flash(`Couldn't move ${e.name}: ${err.message}`, 'error');
+        if (!lockOut(err)) flash(`Couldn't move ${e.name}: ${err.message}`, 'error');
         break;
       }
     }
@@ -300,11 +314,20 @@ export default function App() {
     if (!current) return null;
     if (current.rowId) {
       const rowId = current.rowId;
-      return { key: rowId, where: 'profile', load: () => cloudApi.loadNotes(rowId), save: (d) => cloudApi.saveNotes(rowId, d) };
+      const guard = (e) => {
+        lockOut(e);
+        throw e;
+      };
+      return {
+        key: rowId,
+        where: 'profile',
+        load: () => cloudApi.loadNotes(profile, rowId).catch(guard),
+        save: (d) => cloudApi.saveNotes(profile, rowId, d).catch(guard),
+      };
     }
     const id = current.id;
     return { key: id, where: 'browser', load: async () => storage.notes(id), save: async (d) => storage.saveNotes(id, d) };
-  }, [current?.rowId, current?.id]);
+  }, [current?.rowId, current?.id, profile, lockOut]);
 
   const handleSettings = (s) => {
     setSettings(s);
@@ -345,14 +368,18 @@ export default function App() {
     };
   }, [handleFiles, flash]);
 
-  const enterProfile = (id) => {
-    storage.saveProfile(id);
-    setCloudEntries([]);
-    setCurrentId(null);
-    setProfile(id);
+  const enterProfile = (id, code) => {
+    const next = { id, code };
+    storage.saveProfile(next);
+    setAccessNotice(null);
+    if (id !== profile?.id) {
+      setCloudEntries([]);
+      setCurrentId(null);
+    }
+    setProfile(next);
   };
 
-  if (supabase && !profile) return <Landing onEnter={enterProfile} />;
+  if (supabase && !profile?.code) return <Landing onEnter={enterProfile} initialName={profile?.id} notice={accessNotice} />;
 
   return (
     <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })}>
@@ -367,7 +394,7 @@ export default function App() {
         onSettings={handleSettings}
         accountSlot={
           <Account
-            profile={profile}
+            profile={profile?.id}
             onSwitch={() => {
               storage.saveProfile(null);
               setProfile(null);

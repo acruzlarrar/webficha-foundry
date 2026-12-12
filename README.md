@@ -49,18 +49,21 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 
 ## Perfiles y base de datos (Supabase)
 
-Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador entra escribiendo **el nombre de su personaje** y sus fichas, retratos, estados simulados y notas se guardan en ese perfil, accesibles desde cualquier dispositivo.
+Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador entra con **el nombre de su personaje** y **el código del grupo**, y sus fichas, retratos, estados simulados y notas se guardan en ese perfil, accesibles desde cualquier dispositivo.
 
-- No hay emails ni contraseñas. La web recuerda el perfil en cada dispositivo; **Switch character** en la barra superior permite cambiarlo.
-- Los nombres válidos no aparecen en la web: solo están en la base de datos (función `profile_exists` de [`supabase/schema.sql`](supabase/schema.sql)). No distingue mayúsculas ni tildes.
-- Ojo: no es un sistema de seguridad. Quien sepa el nombre de un personaje puede abrir su perfil.
+- No hay emails ni contraseñas personales. La web recuerda nombre y código en cada dispositivo; **Switch character** en la barra superior permite cambiar de perfil.
+- **Sin el código del grupo no se puede leer ni tocar nada**, ni siquiera llamando directamente a la API con la clave de la web: las tablas están cerradas y todo pasa por funciones que comprueban perfil + código.
+- El código se guarda **hasheado** (bcrypt) en un esquema privado de la base de datos. Los perfiles válidos también viven ahí. Ninguno de los dos aparece en el repo ni en la web.
+- Si el DM cambia el código, a quien tuviera el antiguo le sale "The party code changed. Ask your DM for the new one." y vuelve a la pantalla de inicio.
+- **Elige un código de tres o cuatro palabras** (p. ej. `dragon-tea-lantern-moss`): no hay límite de intentos.
 
-### Puesta en marcha (una vez)
+### Puesta en marcha en un proyecto nuevo
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. **SQL Editor → New query**: pega [`supabase/schema.sql`](supabase/schema.sql) y pulsa **Run**. Se puede volver a ejecutar, pero **borra las fichas guardadas**.
-3. **Project Settings → API Keys**: copia la *Project URL* y la clave *Publishable* (o *anon public*).
-4. En **Vercel → Project → Settings → Environment Variables** añade, de tipo *Config*, para *Production* y *Preview*:
+2. **SQL Editor → New query**: pega [`supabase/schema.sql`](supabase/schema.sql) y pulsa **Run**. ⚠️ **Borra todo** lo que hubiera: úsalo solo en un proyecto vacío.
+3. Copia [`supabase/setup-secrets.example.sql`](supabase/setup-secrets.example.sql) como `supabase/setup-secrets.sql` (está en `.gitignore`, **no se sube nunca**), pon el código del grupo y los perfiles, y ejecútalo igual en el SQL Editor.
+4. **Project Settings → API Keys**: copia la *Project URL* y la clave *Publishable* (o *anon public*).
+5. En **Vercel → Project → Settings → Environment Variables** añade, de tipo *Config*, para *Production* y *Preview*:
    - `VITE_SUPABASE_URL` = la Project URL
    - `VITE_SUPABASE_ANON_KEY` = la clave publishable
 
@@ -68,29 +71,47 @@ Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con u
 
 La clave publishable es pública por diseño (va en el navegador). **Nunca** pongas la clave *secret* / `service_role` en la web.
 
-### Actualizar un proyecto ya creado
+### Actualizar un proyecto que ya está en marcha
 
-Si ejecutaste el esquema antes de que se pudieran guardar varias fichas del mismo personaje, ejecuta solo esto (no borra nada):
+Ejecuta en orden, en el SQL Editor, las migraciones de [`supabase/migrations/`](supabase/migrations/) que no hayas aplicado. **No borran datos.**
 
-```sql
-alter table public.characters drop constraint if exists characters_profile_foundry_id_key;
-```
+- [`002_private_access.sql`](supabase/migrations/002_private_access.sql): cierra las tablas, crea las funciones con código del grupo y permite varias fichas por personaje. Pasa a la tabla privada los perfiles que ya tienen fichas. Justo después ejecuta tu `setup-secrets.sql` (paso 3 de arriba) para poner el código y el resto de perfiles: hasta entonces nadie puede entrar.
 
-### Añadir o renombrar personajes
+### Cambiar el código del grupo
 
-Edita la lista de `profile_exists` y ejecuta solo esa parte en el SQL Editor:
+Vuelve a ejecutar solo el primer `insert` de tu `setup-secrets.sql` con el código nuevo:
 
 ```sql
-create or replace function public.profile_exists(name text)
-returns boolean
-language sql
-immutable
-as $$
-  select lower(trim(name)) = any (array['hilda', 'braum', 'vanya', 'astor', 'myrrith', 'rynnara', 'dm', 'nuevo']);
-$$;
+insert into private.settings (group_code_hash) values (extensions.crypt('codigo-nuevo-de-varias-palabras', extensions.gen_salt('bf')))
+  on conflict (id) do update set group_code_hash = excluded.group_code_hash;
 ```
 
-Para renombrar un perfil que ya tiene fichas, cambia también sus filas: `update public.characters set profile = 'nuevo' where profile = 'viejo';`
+### Añadir, renombrar o quitar perfiles
+
+El id es el nombre del personaje en minúsculas, sin tildes ni espacios (como lo normaliza la web):
+
+```sql
+insert into private.profiles (id) values ('nuevo') on conflict do nothing;  -- añadir
+update private.profiles set id = 'nuevo' where id = 'viejo';                -- renombrar (sus fichas le siguen)
+delete from private.profiles where id = 'viejo';                            -- quitar (solo si no tiene fichas)
+```
+
+### Comprobar que está cerrado
+
+Con la Project URL y la clave publishable (`URL` y `KEY` abajo):
+
+```bash
+# 1. Leer la tabla directamente: tiene que dar error de permisos (401/42501), no datos.
+curl "$URL/rest/v1/characters?select=*" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
+
+# 2. La función con un código incorrecto: tiene que fallar con "invalid_access".
+curl -X POST "$URL/rest/v1/rpc/list_characters" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" -d '{"p_profile":"tu-perfil","p_code":"incorrecto"}'
+
+# 3. Con el código correcto: devuelve las fichas de ese perfil.
+curl -X POST "$URL/rest/v1/rpc/list_characters" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" -d '{"p_profile":"tu-perfil","p_code":"el-codigo-del-grupo"}'
+```
 
 ## Desarrollo
 

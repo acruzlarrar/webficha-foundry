@@ -32,8 +32,13 @@ export const storage = {
   saveNotes: (id, data) => write(`notes:${id}`, data),
   cloudCache: (profile) => read(`cloud:${profile}`, null),
   saveCloudCache: (profile, entries) => write(`cloud:${profile}`, entries),
-  profile: () => read('profile', null),
-  saveProfile: (id) => write('profile', id),
+  // { id, code }. Antes se guardaba solo el nombre: se conserva y se pide el código del grupo.
+  profile: () => {
+    const saved = read('profile', null);
+    if (!saved) return null;
+    return typeof saved === 'string' ? { id: saved, code: null } : { id: saved.id, code: saved.code ?? null };
+  },
+  saveProfile: (profile) => write('profile', profile),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };

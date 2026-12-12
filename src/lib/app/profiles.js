@@ -1,6 +1,6 @@
 /**
- * Perfiles: se entra escribiendo el nombre del personaje. La lista de nombres válidos solo vive
- * en la base de datos (función profile_exists de supabase/schema.sql), no en el código de la web.
+ * Perfiles: se entra con el nombre del personaje y el código del grupo. Los perfiles válidos y el código
+ * (hasheado) solo viven en la base de datos (esquema private), nunca en el código de la web ni en el repo.
  */
 export function profileId(input) {
   return String(input ?? '')
