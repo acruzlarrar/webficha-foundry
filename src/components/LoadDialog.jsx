@@ -7,9 +7,11 @@ export default function LoadDialog({ item, matches, remaining, onConfirm, onCanc
   const suggested = suggestName(item.name, item.exportedAt, matches);
   const [name, setName] = useState(suggested);
   const [target, setTarget] = useState('new');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
   const inputRef = useRef(null);
   const cancelRef = useRef(onCancel);
-  cancelRef.current = onCancel;
+  cancelRef.current = saving ? () => {} : onCancel;
 
   useEffect(() => {
     inputRef.current?.select();
@@ -23,13 +25,22 @@ export default function LoadDialog({ item, matches, remaining, onConfirm, onCanc
     setName(value === 'new' ? suggested : matches.find((m) => m.id === value).name);
   };
 
-  const submit = (e) => {
+  // Se queda abierto mientras guarda; si falla, enseña el error y se puede reintentar.
+  const submit = async (e) => {
     e.preventDefault();
-    onConfirm({ name: cleanName(name, item.name), replaceId: target === 'new' ? null : target });
+    if (saving) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await onConfirm({ name: cleanName(name, item.name), replaceId: target === 'new' ? null : target });
+    } catch (err) {
+      setError(err.message || "Couldn't save this sheet.");
+      setSaving(false);
+    }
   };
 
   return (
-    <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onCancel()}>
+    <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && cancelRef.current()}>
       <form className="modal card" role="dialog" aria-modal="true" aria-labelledby="load-title" onSubmit={submit}>
         <h2 id="load-title" className="modal__title">
           Load {item.name}
@@ -73,12 +84,18 @@ export default function LoadDialog({ item, matches, remaining, onConfirm, onCanc
           </fieldset>
         )}
 
+        {error && (
+          <p className="modal__error" role="alert">
+            {error}
+          </p>
+        )}
+
         <div className="modal__actions">
-          <button type="button" className="button button--ghost" onClick={onCancel}>
+          <button type="button" className="button button--ghost" onClick={onCancel} disabled={saving}>
             Cancel
           </button>
-          <button type="submit" className="button button--accent">
-            {target === 'new' ? 'Save sheet' : 'Replace sheet'}
+          <button type="submit" className="button button--accent" disabled={saving}>
+            {saving ? 'Saving…' : error ? 'Try again' : target === 'new' ? 'Save sheet' : 'Replace sheet'}
           </button>
         </div>
       </form>

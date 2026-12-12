@@ -4191,6 +4191,16 @@ button.panel-roll:hover {
   color: var(--ink-soft);
 }
 
+.modal__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--bubble) 45%, var(--line));
+  background: color-mix(in srgb, var(--bubble) 10%, var(--paper-2));
+  color: var(--bubble-ink);
+  font-size: 0.9rem;
+}
+
 .modal__actions {
   display: flex;
   justify-content: flex-end;

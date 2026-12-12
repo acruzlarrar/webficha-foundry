@@ -78,6 +78,39 @@ describe('LoadDialog', () => {
     act(() => root.unmount());
   });
 
+  it('si falla el guardado, el diálogo sigue abierto, muestra el error y deja reintentar', async () => {
+    let fail = true;
+    const onConfirm = vi.fn(async () => {
+      if (fail) throw new Error('This profile still allows only one sheet per character.');
+    });
+    const onCancel = vi.fn();
+    const { el, root } = render(<LoadDialog item={item} matches={[]} remaining={0} onConfirm={onConfirm} onCancel={onCancel} />);
+    await act(async () => el.querySelector('form').requestSubmit());
+    expect(el.querySelector('.modal')).not.toBeNull();
+    expect(el.querySelector('.modal__error').textContent).toMatch(/only one sheet per character/);
+    const save = el.querySelector('button[type="submit"]');
+    expect(save.disabled).toBe(false);
+    expect(save.textContent).toBe('Try again');
+    fail = false;
+    await act(async () => el.querySelector('form').requestSubmit());
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(el.querySelector('.modal__error')).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    act(() => root.unmount());
+  });
+
+  it('mientras guarda, Save y Cancel están deshabilitados', async () => {
+    let finish;
+    const onConfirm = vi.fn(() => new Promise((resolve) => (finish = resolve)));
+    const { el, root } = render(<LoadDialog item={item} matches={[]} remaining={0} onConfirm={onConfirm} onCancel={() => {}} />);
+    await act(async () => el.querySelector('form').requestSubmit());
+    const [cancel, save] = el.querySelectorAll('.modal__actions button');
+    expect(save.textContent).toBe('Saving…');
+    expect(save.disabled && cancel.disabled).toBe(true);
+    await act(async () => finish());
+    act(() => root.unmount());
+  });
+
   it('Escape cancela', async () => {
     const onCancel = vi.fn();
     const { root } = render(<LoadDialog item={item} matches={[]} remaining={0} onConfirm={() => {}} onCancel={onCancel} />);

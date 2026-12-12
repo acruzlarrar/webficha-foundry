@@ -179,9 +179,10 @@ export default function App() {
   );
 
   // Guarda el primer JSON de la cola con el nombre elegido, como ficha nueva o sustituyendo a otra.
+  // Solo sale de la cola si se guarda bien; si falla, lanza el error y el diálogo lo muestra para reintentar.
   const commitLoad = async ({ name, replaceId }) => {
     const item = pending[0];
-    setPending((queue) => queue.slice(1));
+    const done = () => setPending((queue) => queue.filter((p) => p.key !== item.key));
     const sheetData = { foundryId: item.foundryId, name, json: item.json, exportedAt: item.exportedAt };
     // Una ficha nueva de un personaje que ya tienes hereda el retrato y los estados de su versión más reciente.
     const twin = entries.filter((e) => e.foundryId === item.foundryId).sort((a, b) => (b.exportedAt ?? 0) - (a.exportedAt ?? 0))[0];
@@ -192,24 +193,24 @@ export default function App() {
           : await cloudApi.saveCharacter(profile, sheetData, { portrait: twin?.portrait ?? null, toggles: twin?.toggles ?? [] });
         setCloudEntries((list) => [...list.filter((e) => e.id !== saved.id), saved]);
         setCurrentId(saved.id);
+        done();
         flash(replaceId ? `Replaced with ${name}.` : `Saved ${name}.`);
       } catch (e) {
-        if (!lockOut(e)) flash(`Couldn't save: ${e.message}`, 'error');
+        if (lockOut(e)) return;
+        throw e;
       }
       return;
     }
     const id = replaceId ?? newEntryId();
     const next = { ...storage.library(), [id]: { ...sheetData, addedAt: Date.now() } };
-    if (!storage.saveLibrary(next)) {
-      flash('Not enough browser storage to save this sheet. Delete one you no longer use.', 'error');
-      return;
-    }
+    if (!storage.saveLibrary(next)) throw new Error('Not enough browser storage to save this sheet. Delete one you no longer use.');
     if (!replaceId && twin) {
       storage.savePortrait(id, storage.portrait(twin.id));
       storage.saveToggles(id, storage.toggles(twin.id));
     }
     setLibrary(next);
     setCurrentId(id);
+    done();
     flash(replaceId ? `Replaced with ${name}.` : `Loaded ${name}.`);
   };
 
