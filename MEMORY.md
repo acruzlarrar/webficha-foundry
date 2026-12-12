@@ -36,7 +36,8 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `ea370ce` | Perfiles por nombre de personaje, sin cuentas |
 | `b7e23ac` | Vista previa para Discord (imagen y etiquetas Open Graph) |
 | `feb025c` | Sticky notes redimensionables desde la esquina |
-| (siguiente) | Varias fichas del mismo personaje, con nombre propio al cargar y renombrables |
+| `7e05520` | Varias fichas del mismo personaje, con nombre propio al cargar y renombrables |
+| `2504e5f` | Botón de borrar ficha junto al selector |
 
 ## Decisiones y por qué
 
@@ -63,6 +64,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
   - Solbera Imitation;
   - Zatanna Misdirection.
 - Toques interactivos al estilo de reactbits o magicui (números animados, spotlight, inclinación, indicador deslizante), siempre respetando `prefers-reduced-motion`. Lo primero es que funcione; después, que no canse la vista.
+- **Estilo "High Fantasy" probado y descartado (por ahora).** Se hizo una versión con estandartes de terciopelo, ribetes y filigranas doradas y tipografía Cinzel. El usuario prefirió la actual por ser más limpia y legible, pero pidió **no borrarla**. Está en la rama local `estilo-high-fantasy` (commit `d165966`, worktree en `../webficha-foundry-regal`); todo el estilo vive en `src/regal.css`, importado después de `styles.css`, más las dependencias `@fontsource/cinzel` y `@fontsource/cinzel-decorative`. Para retomarla: `git worktree list` o `git checkout estilo-high-fantasy`.
 
 ### Dados 3D (`src/lib/dice/`, `src/components/dice/`)
 - Se tira haciendo clic en características, salvaciones, habilidades, iniciativa, dados de golpe, salvaciones contra muerte, ataques, daño y conjuros, como en Foundry.
@@ -132,3 +134,5 @@ npm run og-image   # regenera la imagen de vista previa
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.
 - Opcional: sacar los nombres del esquema público si se quiere que no se puedan descubrir.
+- Ejecutar en Supabase el `alter table ... drop constraint characters_profile_foundry_id_key` (ver README) para poder guardar varias fichas del mismo personaje.
+- Rama `estilo-high-fantasy` guardada solo en local; subirla a GitHub si se quiere copia de seguridad.
