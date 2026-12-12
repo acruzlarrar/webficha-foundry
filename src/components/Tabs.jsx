@@ -4,6 +4,9 @@ import { ItemImage, Divider } from './Icons.jsx';
 import { formatMod, formatNumber } from '../lib/app/format.js';
 import { enrichHTML } from '../lib/foundry/enrichers.js';
 import { ABILITIES, SPELL_LEVELS } from '../lib/foundry/labels.js';
+import { Rollable } from './dice/DiceProvider.jsx';
+import { attackRequests } from '../lib/dice/requests.js';
+import { withBonus } from '../lib/dice/roll.js';
 
 const fold = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -54,44 +57,53 @@ function Row({ item, onOpen, children, aside }) {
   );
 }
 
-function Damage({ damage, label }) {
+function Damage({ damage, label, request, critRequest }) {
   if (!damage) return null;
   return (
     <span className="damage">
       {label && <span className="damage__label">{label}</span>}
-      <ChangeFlash watch={damage.formula}>
-        <strong>{damage.formula ?? '—'}</strong>
-      </ChangeFlash>{' '}
-      {damage.types}
-      {damage.crit && damage.crit !== damage.formula && <span className="damage__crit">crit {damage.crit}</span>}
+      <Rollable className="damage__roll" request={request}>
+        <ChangeFlash watch={damage.formula}>
+          <strong>{damage.formula ?? '—'}</strong>
+        </ChangeFlash>{' '}
+        {damage.types}
+      </Rollable>
+      {damage.crit && damage.crit !== damage.formula && (
+        <Rollable className="damage__crit" request={critRequest}>
+          crit {damage.crit}
+        </Rollable>
+      )}
     </span>
   );
 }
 
 function AttackCard({ attack, onOpen }) {
+  const req = attackRequests(attack);
   return (
     <li>
-      <button className={`attack ${attack.equipped ? '' : 'attack--stowed'}`} onClick={() => onOpen(attack)}>
-        <ItemImage item={attack} size={40} />
+      <div className={`attack ${attack.equipped ? '' : 'attack--stowed'}`}>
+        <button className="attack__open" onClick={() => onOpen(attack)} aria-label={`${attack.name} details`}>
+          <ItemImage item={attack} size={40} />
+        </button>
         <span className="attack__body">
-          <span className="attack__name">
+          <button className="attack__name" onClick={() => onOpen(attack)}>
             {attack.name}
             {!attack.proficient && <span className="tag tag--warn">not proficient</span>}
-          </span>
+          </button>
           <span className="attack__meta">
             {ABILITIES[attack.ability].abbr} · {attack.range}
             {attack.mastery && <> · mastery <em>{attack.mastery}</em></>}
           </span>
           <span className="attack__damage">
-            <Damage damage={attack.damage} />
-            {attack.versatile && <Damage damage={attack.versatile} label="two-handed" />}
+            <Damage damage={attack.damage} request={req.damage} critRequest={req.crit} />
+            {attack.versatile && <Damage damage={attack.versatile} label="two-handed" request={req.versatile} />}
           </span>
         </span>
-        <span className="attack__to-hit">
+        <Rollable className="attack__to-hit" request={req.attack} title={`Roll an attack with ${attack.name}`}>
           <span className="attack__bonus"><NumberTicker value={attack.attack} format={formatMod} /></span>
           <span className="attack__hint">to hit</span>
-        </span>
-      </button>
+        </Rollable>
+      </div>
     </li>
   );
 }
@@ -170,9 +182,12 @@ export function SpellsTab({ sheet, onOpen }) {
               <span>
                 <strong>{c.dc}</strong> save DC
               </span>
-              <span>
+              <Rollable
+                className="spell-stat__attack"
+                request={{ label: `Spell attack (${ABILITIES[c.ability].abbr})`, formula: withBonus('1d20', c.attack), kind: 'attack' }}
+              >
                 <strong>{formatMod(c.attack)}</strong> spell attack
-              </span>
+              </Rollable>
             </span>
           </div>
         ))}

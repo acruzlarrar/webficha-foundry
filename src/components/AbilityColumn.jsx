@@ -1,6 +1,10 @@
 import { ModeBadge, ProfMark } from './Icons.jsx';
 import { NumberTicker, SpotlightCard } from './fx.jsx';
+import { Rollable } from './dice/DiceProvider.jsx';
 import { formatMod } from '../lib/app/format.js';
+import { withBonus } from '../lib/dice/roll.js';
+
+const d20 = (label, bonus, kind, mode = 0) => ({ label, formula: withBonus('1d20', bonus), kind, mode });
 import { ABILITY_ORDER } from '../lib/foundry/labels.js';
 
 export function Abilities({ sheet }) {
@@ -11,7 +15,12 @@ export function Abilities({ sheet }) {
         {ABILITY_ORDER.map((key) => {
           const a = sheet.abilities[key];
           return (
-            <div key={key} className="ability" title={a.name}>
+            <Rollable
+              key={key}
+              className="ability"
+              request={d20(`${a.name} check`, a.check, 'check', a.checkMode)}
+              title={`Roll a ${a.name} check`}
+            >
               <span className="ability__abbr">{a.abbr}</span>
               <span className="ability__mod"><NumberTicker value={a.mod} format={formatMod} /></span>
               <span className="ability__score">{a.value}</span>
@@ -20,7 +29,7 @@ export function Abilities({ sheet }) {
                   <ModeBadge mode={a.checkMode} />
                 </span>
               )}
-            </div>
+            </Rollable>
           );
         })}
       </div>
@@ -34,11 +43,13 @@ export function Saves({ sheet }) {
       <h2 className="card__title">Saving Throws</h2>
       <ul className="check-list check-list--two">
         {sheet.saves.map((s) => (
-          <li key={s.key} className="check">
-            <ProfMark value={s.proficient ? 1 : 0} />
-            <span className="check__name">{s.name}</span>
-            <ModeBadge mode={s.mode} />
-            <span className="check__value"><NumberTicker value={s.total} format={formatMod} /></span>
+          <li key={s.key}>
+            <Rollable className="check" request={d20(`${s.name} save`, s.total, 'save', s.mode)}>
+              <ProfMark value={s.proficient ? 1 : 0} />
+              <span className="check__name">{s.name}</span>
+              <ModeBadge mode={s.mode} />
+              <span className="check__value"><NumberTicker value={s.total} format={formatMod} /></span>
+            </Rollable>
           </li>
         ))}
       </ul>
@@ -52,13 +63,15 @@ export function Skills({ sheet }) {
       <h2 className="card__title">Skills</h2>
       <ul className="check-list">
         {sheet.skills.map((s) => (
-          <li key={s.key} className={`check ${s.value > 0 ? 'check--prof' : ''}`}>
-            <ProfMark value={s.value} />
-            <span className="check__name">
-              {s.name} <span className="check__ability">{s.abilityAbbr}</span>
-            </span>
-            <ModeBadge mode={s.mode} />
-            <span className="check__value"><NumberTicker value={s.total} format={formatMod} /></span>
+          <li key={s.key}>
+            <Rollable className={`check ${s.value > 0 ? 'check--prof' : ''}`} request={d20(s.name, s.total, 'check', s.mode)}>
+              <ProfMark value={s.value} />
+              <span className="check__name">
+                {s.name} <span className="check__ability">{s.abilityAbbr}</span>
+              </span>
+              <ModeBadge mode={s.mode} />
+              <span className="check__value"><NumberTicker value={s.total} format={formatMod} /></span>
+            </Rollable>
           </li>
         ))}
       </ul>

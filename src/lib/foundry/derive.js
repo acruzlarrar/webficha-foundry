@@ -172,6 +172,59 @@ function computeUses(uses, rollData) {
   };
 }
 
+function partFormula(part, rollData) {
+  if (!part) return null;
+  let dice = '';
+  if (part.custom?.enabled) dice = part.custom.formula || '';
+  else if (part.number && part.denomination) dice = `${part.number}d${part.denomination}`;
+  const terms = [dice, part.bonus ?? ''].map((t) => String(t).trim()).filter(Boolean);
+  if (!terms.length) return null;
+  const parts = evaluateDice(terms.map((t) => (/^[-+]/.test(t) ? `0 ${t}` : t)).map((t) => `(${t})`).join(' + '), rollData);
+  if (!parts || (!parts.dice.length && parts.flat === 0)) return null;
+  return formatDice(parts);
+}
+
+// Tiradas que ofrecen las actividades de un objeto, rasgo o conjuro (ataque, daño, curación...).
+function activityRolls(item, { abilities, prof, rollData, ability }) {
+  const rolls = [];
+  const seen = new Set();
+  const push = (roll) => {
+    const key = `${roll.kind}:${roll.formula ?? roll.dc}:${roll.types ?? ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    rolls.push(roll);
+  };
+  for (const act of item.system.activities ?? []) {
+    const actAbility = act.attack?.ability || ability || 'dex';
+    const mod = abilities[actAbility]?.mod ?? 0;
+    const ctxRoll = { ...rollData, mod };
+    if (act.type === 'attack' && item.type !== 'weapon') {
+      const bonus = mod + prof + (resolveFormula(act.attack?.bonus ?? '', ctxRoll) ?? 0);
+      push({ kind: 'attack', label: act.name || 'Attack', bonus, formula: bonus ? `1d20 ${bonus > 0 ? '+' : '-'} ${Math.abs(bonus)}` : '1d20' });
+    }
+    if (act.type === 'save' && act.save) {
+      const saveAbilities = [].concat(act.save.ability ?? []).filter(Boolean);
+      let dc = resolveFormula(act.save.dc?.formula ?? '', ctxRoll);
+      if (!dc && act.save.dc?.calculation && abilities[act.save.dc.calculation]) dc = 8 + prof + abilities[act.save.dc.calculation].mod;
+      if (!dc && item.type === 'spell' && ability) dc = 8 + prof + mod;
+      if (dc) push({ kind: 'dc', label: `${saveAbilities.map((a) => ABILITIES[a]?.abbr ?? a).join('/')} save`, dc });
+    }
+    for (const part of act.damage?.parts ?? []) {
+      const formula = partFormula(part, ctxRoll);
+      if (formula) push({ kind: 'damage', label: act.name && act.type === 'damage' ? act.name : 'Damage', formula, types: (part.types ?? []).length > 4 ? "weapon's damage type" : damageTypesLabel(part.types) });
+    }
+    if (act.healing) {
+      const formula = partFormula(act.healing, ctxRoll);
+      if (formula) push({ kind: 'healing', label: 'Healing', formula, types: (act.healing.types ?? []).includes('temphp') ? 'temp HP' : 'HP' });
+    }
+    if (act.roll?.formula) {
+      const parts = evaluateDice(act.roll.formula, ctxRoll);
+      if (parts) push({ kind: 'custom', label: act.roll.name || 'Roll', formula: formatDice(parts) });
+    }
+  }
+  return rolls;
+}
+
 function itemImg(item) {
   return isAbsoluteUrl(item.img) ? item.img : null;
 }
@@ -335,6 +388,7 @@ function buildAttack(item, ctx) {
     return {
       formula: formatDice(parts),
       crit: houseCrit ? critFormula(parts) : null,
+      critRoll: houseCrit ? critFormula(parts) : formatDice({ dice: parts.dice.map((d) => ({ ...d, n: d.n * 2 })), flat: parts.flat }),
       types: damageTypesLabel(part.types),
     };
   };
@@ -436,6 +490,7 @@ function buildSpells(items, ctx) {
         activation: activationLabel(item),
         range: sys.range?.value ? `${sys.range.value} ${sys.range.units ?? ''}`.trim() : sys.range?.units === 'self' ? 'self' : sys.range?.units === 'touch' ? 'touch' : null,
         uses: computeUses(sys.uses, itemRoll),
+        rolls: activityRolls(item, { abilities, prof, rollData: itemRoll, ability }),
       });
     })
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
@@ -466,7 +521,8 @@ function buildSpells(items, ctx) {
   return { list: spells, groups, casting, slots: spellSlots(system, classes) };
 }
 
-function buildFeatures(items, rollData) {
+function buildFeatures(items, ctx) {
+  const { rollData } = ctx;
   const byId = new Map(items.map((i) => [i._id, i]));
   const groups = {};
   for (const item of items.filter((i) => i.type === 'feat')) {
@@ -484,6 +540,7 @@ function buildFeatures(items, rollData) {
         uses: computeUses(item.system.uses, rollData),
         activation: activationLabel(item),
         requirements: item.system.requirements || null,
+        rolls: activityRolls(item, ctx),
       }),
     );
   }
@@ -492,7 +549,8 @@ function buildFeatures(items, rollData) {
     .map((k) => ({ key: k, label: FEATURE_GROUPS[k], features: groups[k] }));
 }
 
-function buildInventory(items, system, abilities) {
+function buildInventory(items, { system, abilities, prof, rollData, attacks }) {
+  const attackById = new Map(attacks.map((a) => [a.id, a]));
   const inventoryTypes = ['weapon', 'equipment', 'consumable', 'tool', 'container', 'backpack', 'loot'];
   const groups = {};
   let totalWeight = 0;
@@ -505,13 +563,14 @@ function buildInventory(items, system, abilities) {
     groups[key] ??= [];
     groups[key].push(
       baseDetail(item, {
+        ...(attackById.get(item._id ?? item.name) ?? { rolls: activityRolls(item, { abilities, prof, rollData }) }),
         quantity,
         weight,
         equipped: sys.equipped ?? null,
         attuned: sys.attunement ? !!sys.attuned : null,
         rarity: sys.rarity || null,
         subtype: sys.type?.value || null,
-        uses: computeUses(sys.uses, {}),
+        uses: computeUses(sys.uses, rollData),
       }),
     );
   }
@@ -606,6 +665,11 @@ export function derive(actorJson, { activeToggles = [], houseCrit = true } = {})
   for (const key of ABILITY_ORDER) {
     abilities[key].save = saves.find((s) => s.key === key);
     abilities[key].checkMode = rollMode(system.abilities[key]?.check?.roll?.mode);
+    const ctxRoll = { ...rollData, mod: abilities[key].mod };
+    abilities[key].check =
+      abilities[key].mod +
+      (resolveFormula(system.abilities[key]?.bonuses?.check ?? '', ctxRoll) ?? 0) +
+      (resolveFormula(globalCheck, ctxRoll) ?? 0);
   }
 
   // 7. Habilidades
@@ -691,10 +755,10 @@ export function derive(actorJson, { activeToggles = [], houseCrit = true } = {})
   const spells = buildSpells(items, { abilities, prof, classes, system, rollData });
 
   // 14. Rasgos y usos
-  const features = buildFeatures(items, rollData);
+  const features = buildFeatures(items, { rollData, abilities, prof });
 
   // 15. Inventario y carga
-  const inventory = buildInventory(items, system, abilities);
+  const inventory = buildInventory(items, { system, abilities, prof, rollData, attacks });
 
   const movementUnits = system.attributes.movement.units ?? 'ft';
   const movement = Object.keys(MOVEMENT)

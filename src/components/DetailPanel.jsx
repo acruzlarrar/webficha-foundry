@@ -4,6 +4,50 @@ import { Uses } from './Tabs.jsx';
 import { enrichHTML } from '../lib/foundry/enrichers.js';
 import { formatMod } from '../lib/app/format.js';
 import { SPELL_LEVELS, ABILITIES } from '../lib/foundry/labels.js';
+import { Rollable } from './dice/DiceProvider.jsx';
+import { attackRequests, itemRequests } from '../lib/dice/requests.js';
+
+function rollButtons(item) {
+  if (item.type === 'weapon' && item.attack != null) {
+    const req = attackRequests(item);
+    return [
+      { key: 'attack', label: 'Attack', value: formatMod(item.attack), request: req.attack },
+      req.damage && { key: 'damage', label: 'Damage', value: item.damage.formula, request: req.damage },
+      req.versatile && { key: 'versatile', label: 'Two-handed', value: item.versatile.formula, request: req.versatile },
+      req.crit && { key: 'crit', label: 'Critical', value: item.damage.critRoll, request: req.crit },
+    ].filter(Boolean);
+  }
+  return itemRequests(item).map((r, i) => ({
+    key: `${r.kind}-${i}`,
+    label: r.label,
+    value: r.kind === 'dc' ? `DC ${r.dc}` : r.kind === 'attack' ? formatMod(r.bonus) : r.formula,
+    request: r.request,
+    sub: r.types,
+  }));
+}
+
+function RollButtons({ item }) {
+  const buttons = rollButtons(item);
+  if (!buttons.length) return null;
+  return (
+    <div className="panel-rolls">
+      {buttons.map((b) =>
+        b.request ? (
+          <Rollable key={b.key} className="panel-roll" request={b.request}>
+            <span className="panel-roll__label">{b.label}</span>
+            <span className="panel-roll__value">{b.value}</span>
+            {b.sub && <span className="panel-roll__sub">{b.sub}</span>}
+          </Rollable>
+        ) : (
+          <span key={b.key} className="panel-roll panel-roll--static">
+            <span className="panel-roll__label">{b.label}</span>
+            <span className="panel-roll__value">{b.value}</span>
+          </span>
+        ),
+      )}
+    </div>
+  );
+}
 
 const TYPE_LABELS = {
   weapon: 'Weapon',
@@ -83,6 +127,7 @@ export default function DetailPanel({ item, onClose }) {
           </button>
         </header>
         <div className="panel__body">
+          <RollButtons item={item} />
           {(rows.length > 0 || item.uses) && (
             <dl className="facts">
               {rows.map(([k, v]) => (

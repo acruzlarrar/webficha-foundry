@@ -6,6 +6,7 @@ import { derive } from './lib/foundry/derive.js';
 import { normalize } from './lib/foundry/normalize.js';
 import { storage } from './lib/app/storage.js';
 import { resizeImage } from './lib/app/image.js';
+import { DiceProvider } from './components/dice/DiceProvider.jsx';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -199,7 +200,7 @@ export default function App() {
   }, [handleFiles, flash]);
 
   return (
-    <>
+    <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })}>
       <TopBar
         entries={entries}
         currentId={current?.id}
@@ -256,6 +257,6 @@ export default function App() {
         </a>
         .
       </footer>
-    </>
+    </DiceProvider>
   );
 }
