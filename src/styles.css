@@ -2163,6 +2163,25 @@ code {
   }
 }
 
+/* Móvil: el aviso va a la izquierda y deja libre la columna de los botones flotantes (notas y dados) */
+@media (max-width: 640px) {
+  .toast {
+    left: 16px;
+    right: 90px;
+    width: auto;
+    max-width: none;
+    transform: none;
+    animation-name: toast-in-side;
+  }
+}
+
+@keyframes toast-in-side {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 .footer {
   max-width: 1240px;
   margin: 0 auto;
