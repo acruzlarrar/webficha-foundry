@@ -13,6 +13,8 @@
   },
   "dependencies": {
     "@3d-dice/dice-box": "^1.1.4",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/cinzel-decorative": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "dompurify": "^3.2.4",
     "react": "^18.3.1",
