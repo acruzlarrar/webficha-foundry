@@ -88,4 +88,10 @@ export async function sendMagicLink(email) {
   fail(error);
 }
 
+/** Entra con el código numérico del email (alternativa al enlace, útil si se abre el correo en otro dispositivo). */
+export async function verifyCode(email, code) {
+  const { error } = await supabase.auth.verifyOtp({ email, token: code.replace(/\s/g, ''), type: 'email' });
+  if (error) throw new Error(/expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Ask for a new one.' : error.message);
+}
+
 export const signOut = () => supabase.auth.signOut();

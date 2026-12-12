@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sendMagicLink, redeemInvite, signOut } from '../lib/app/cloud.js';
+import { sendMagicLink, verifyCode, redeemInvite, signOut } from '../lib/app/cloud.js';
 
 function useBusy() {
   const [busy, setBusy] = useState(false);
@@ -21,19 +21,43 @@ function useBusy() {
 export function SignInForm({ intro }) {
   const [email, setEmail] = useState('');
   const [sentTo, setSentTo] = useState(null);
+  const [code, setCode] = useState('');
   const { busy, message, run } = useBusy();
 
   if (sentTo) {
     return (
-      <div className="auth-form">
+      <form
+        className="auth-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => verifyCode(sentTo, code));
+        }}
+      >
         <p className="auth-form__sent">
-          We sent a sign-in link to <strong>{sentTo}</strong>. Open it on this device to come back here signed in.
+          We emailed <strong>{sentTo}</strong>. Type the code from the email here, or tap the link in it on this device.
         </p>
+        <label className="auth-form__field">
+          <span>Code</span>
+          <input
+            className="auth-form__code"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, '').slice(0, 10))}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="123456"
+            required
+            autoFocus
+          />
+        </label>
+        <button className="button button--accent" type="submit" disabled={busy || code.length < 6}>
+          {busy ? 'Checking…' : 'Sign in'}
+        </button>
         <p className="auth-form__hint">Can't find it? Check the spam folder, or try again in a minute.</p>
-        <button className="link-button" onClick={() => setSentTo(null)}>
+        <button type="button" className="link-button" onClick={() => setSentTo(null)}>
           Use a different email
         </button>
-      </div>
+        {message && <p className={`auth-form__message auth-form__message--${message.kind}`}>{message.text}</p>}
+      </form>
     );
   }
 

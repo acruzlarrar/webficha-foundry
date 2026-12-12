@@ -114,6 +114,14 @@ create policy "notes: own" on public.notes
 
 -- app_config no tiene políticas: con RLS activado nadie puede leerla desde la web.
 
+-- Permisos de tabla para usuarios con sesión (las políticas RLS de arriba siguen decidiendo qué filas ven).
+-- Algunos proyectos nuevos de Supabase no los conceden por defecto.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.characters to authenticated;
+grant select, insert, update, delete on public.notes to authenticated;
+grant select on public.members to authenticated;
+revoke all on public.characters, public.notes, public.members, public.app_config from anon;
+
 -- Postgres da EXECUTE a PUBLIC por defecto: se quita y se concede solo a usuarios con sesión.
 revoke execute on function public.is_member() from public, anon;
 revoke execute on function public.redeem_invite(text) from public, anon;
