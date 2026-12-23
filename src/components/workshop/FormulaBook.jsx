@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Icon } from '../Icons.jsx';
 import { RARITIES, rarityByKey } from '../../lib/enchant/rules.js';
+import { OFFICIAL_MINOR_PROPERTIES } from '../../lib/enchant/minor-properties.js';
 
 export const KINDS = [
   { key: 'enchantment', label: 'Enchantments', one: 'Enchantment', rarity: true },
@@ -115,6 +116,22 @@ export default function FormulaBook({ formulas, onCreate, onUpdate, onDelete }) 
         </button>
       </div>
 
+      {kind === 'minor_property' && (
+        <details className="wk-dmg">
+          <summary>
+            Minor properties from the Dungeon Master's Guide <span>{OFFICIAL_MINOR_PROPERTIES.length}</span>
+          </summary>
+          <p className="wk-hint">They are always available when you start a project; you don't need to learn them. Add here only your own or the DM's homebrew ones.</p>
+          <ul>
+            {OFFICIAL_MINOR_PROPERTIES.map((p) => (
+              <li key={p.id}>
+                <strong>{p.name}</strong> <small>{p.summary}</small>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
       {shown.length ? (
         <ul className="wk-book__list">
           {shown.map((f) => {
@@ -148,7 +165,9 @@ export default function FormulaBook({ formulas, onCreate, onUpdate, onDelete }) 
           })}
         </ul>
       ) : (
-        <p className="wk-empty">{search ? 'Nothing in the book matches.' : 'This chapter of the book is still blank.'}</p>
+        <p className="wk-empty">
+          {search ? 'Nothing in the book matches.' : kind === 'minor_property' ? 'No homebrew minor properties yet.' : 'This chapter of the book is still blank.'}
+        </p>
       )}
 
       {editing &&

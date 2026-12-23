@@ -42,7 +42,7 @@ export const CATEGORIES = [
   { key: 'wand', label: 'Wand' },
   { key: 'wondrous', label: 'Wondrous item' },
   { key: 'tattoo', label: 'Magic tattoo', base: false },
-  { key: 'minor', label: 'Minor enchantment only', rarity: false },
+  { key: 'minor', label: 'Minor properties only', rarity: false },
 ];
 
 /** Categorías de la DMG que estas herramientas no hacen: ni siquiera se ofrecen. */

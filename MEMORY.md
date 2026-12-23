@@ -177,7 +177,12 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
   - **Consumibles y ayudantes:** un consumible cuesta la mitad. Con ayudantes se reparte el tiempo, no el oro, y los días se redondean hacia arriba. Por defecto se permite un ayudante (`MAX_HELPERS`).
   - **De la casa:** solo objetos que ya existen, Inteligencia, sin pociones ni pergaminos (ni se ofrecen), el ayudante no necesita Arcana, tatuajes como categoría propia y la propiedad menor a 1 día y 25 GP.
   - **Conjuro que lanza el objeto:** si no está en la ficha, solo se avisa.
-- **Sin textos con copyright:** solo hay números; propiedades, efectos y peculiaridades los escribe el usuario en su libro de fórmulas.
+- **Sin textos con copyright:** solo hay números; efectos y peculiaridades los escribe el usuario en su libro de fórmulas.
+- **Propiedades menores oficiales:**
+  - el usuario señaló que son una tabla de la DMG, no algo que se aprende, así que la web las trae ([minor-properties.js](src/lib/enchant/minor-properties.js)): la tabla d20 con nombre, tirada y un resumen **escrito por nosotros**, y un botón **Roll d20** (con un 20 se tira dos veces);
+  - valen para un objeto nuevo o uno ya mágico (categoría *Minor properties only*);
+  - el libro de fórmulas queda para las propias o caseras del DM.
+  - **Lista de 2024 sin confirmar en el libro:** se sacó de un resumen de la página de Roll20 de la DMG 2024 (parte de pago). Frente a 2014, quita Conscientious, Gleaming, Illusion, Language y Wicked, y renombra Hidden Message → Secret Message y Song Craft → Songcraft. Conviene confirmarla con la DMG.
 - **Base de datos (004):**
   - `enchant_projects` y `enchant_formulas`, cerradas como la 003; las RPC comprueban código, permiso `enchanting` y dueño;
   - `character_id` usa `on delete set null`, así que si se borra la ficha, el proyecto se queda;

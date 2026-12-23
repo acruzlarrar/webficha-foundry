@@ -113,3 +113,30 @@ describe('validación', () => {
     expect(toProject({ ...base, category: 'tattoo', baseItem: ring }).baseItem).toBeNull();
   });
 });
+
+describe('propiedades menores de la DMG', async () => {
+  const { OFFICIAL_MINOR_PROPERTIES, rollMinorProperty, asMinorProperty } = await import('../lib/enchant/minor-properties.js');
+
+  it('la tabla d20 cubre del 1 al 19 sin huecos; el 20 es tirar dos veces', () => {
+    const covered = OFFICIAL_MINOR_PROPERTIES.flatMap((p) => Array.from({ length: p.roll[1] - p.roll[0] + 1 }, (_, i) => p.roll[0] + i));
+    expect(covered.sort((a, b) => a - b)).toEqual(Array.from({ length: 19 }, (_, i) => i + 1));
+    expect(OFFICIAL_MINOR_PROPERTIES.map((p) => p.name)).not.toContain('Language');
+  });
+
+  it('tirar: un resultado normal da una propiedad; un 20 da dos distintas', () => {
+    const seq = (...values) => {
+      let i = 0;
+      return () => values[i++] - 1; // rand(max) devuelve 0..max-1
+    };
+    expect(rollMinorProperty(seq(7)).properties.map((p) => p.name)).toEqual(['Harmonious']);
+    const twice = rollMinorProperty(seq(20, 1, 20, 19));
+    expect(twice.rolls).toEqual([20, 1, 20, 19]);
+    expect(twice.properties.map((p) => p.name)).toEqual(['Beacon', 'Waterborne']);
+    expect(asMinorProperty(OFFICIAL_MINOR_PROPERTIES[0])).toMatchObject({ id: 'dmg:beacon', name: 'Beacon', official: true });
+  });
+
+  it('cada propiedad menor elegida suma 1 día y 25 GP, también sobre un objeto ya mágico', () => {
+    const props = OFFICIAL_MINOR_PROPERTIES.slice(0, 2).map(asMinorProperty);
+    expect(projectCost({ category: 'minor', minorProperties: props })).toMatchObject({ daysTotal: 2, goldTotal: 50 });
+  });
+});

@@ -119,8 +119,8 @@
 }
 
 .wk-pills button.is-active {
-  border-color: var(--velvet);
-  background: color-mix(in srgb, var(--velvet) 12%, var(--paper));
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper));
   color: var(--heading);
 }
 

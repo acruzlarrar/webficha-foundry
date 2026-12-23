@@ -4,6 +4,7 @@ import { TattooMark } from './ProjectCard.jsx';
 import { RARITIES, CATEGORIES, MAX_HELPERS, MINOR_PROPERTY, CONSUMABLE_FACTOR, HOURS_PER_DAY, TOOL, rarityByKey, categoryByKey } from '../../lib/enchant/rules.js';
 import { projectCost, validateProject, toProject, knowsSpell } from '../../lib/enchant/projects.js';
 import { inventoryItems, rawItem, formatGold, purseInGold } from '../../lib/enchant/items.js';
+import { OFFICIAL_MINOR_PROPERTIES, asMinorProperty, rollMinorProperty } from '../../lib/enchant/minor-properties.js';
 
 const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -34,6 +35,7 @@ export default function ProjectDialog({ sheet, actorJson, characterId, formulas,
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [nameTouched, setNameTouched] = useState(!!project);
+  const [rolled, setRolled] = useState(null); // última tirada en la tabla de propiedades menores
   const firstRef = useRef(null);
   const set = (patch) => setDraft((d) => ({ ...d, ...patch }));
 
@@ -85,9 +87,17 @@ export default function ProjectDialog({ sheet, actorJson, characterId, formulas,
     set({ ...patch, ...suggestName(patch) });
   };
 
-  const toggleMinor = (formula) => {
-    const has = draft.minorProperties.some((m) => m.id === formula.id);
-    set({ minorProperties: has ? draft.minorProperties.filter((m) => m.id !== formula.id) : [...draft.minorProperties, { id: formula.id, name: formula.name, description: formula.description }] });
+  // Propiedades menores: las de la tabla de la DMG y las propias del libro de fórmulas, guardadas como { id, name, description }.
+  const toggleMinor = (prop) => {
+    const has = draft.minorProperties.some((m) => m.id === prop.id);
+    set({ minorProperties: has ? draft.minorProperties.filter((m) => m.id !== prop.id) : [...draft.minorProperties, prop] });
+  };
+
+  const rollMinor = () => {
+    const { rolls, properties } = rollMinorProperty();
+    setRolled(rolls);
+    const add = properties.map(asMinorProperty).filter((p) => !draft.minorProperties.some((m) => m.id === p.id));
+    if (add.length) set({ minorProperties: [...draft.minorProperties, ...add] });
   };
 
   const submit = async (e) => {
@@ -252,19 +262,54 @@ export default function ProjectDialog({ sheet, actorJson, characterId, formulas,
                   +{MINOR_PROPERTY.days} day · +{formatGold(MINOR_PROPERTY.gold)} each
                 </small>
               </h3>
-              {minorFormulas.length ? (
-                <div className="wk-pills" role="group" aria-label="Minor properties">
-                  {minorFormulas.map((f) => {
-                    const on = draft.minorProperties.some((m) => m.id === f.id);
-                    return (
-                      <button type="button" key={f.id} className={on ? 'is-active' : ''} aria-pressed={on} onClick={() => toggleMinor(f)} title={f.description || undefined}>
-                        {f.name}
+              <div className="wk-minor__bar">
+                <span className="wk-hint">From the Dungeon Master's Guide (d20). Works on a new item or one that is already magic.</span>
+                <button type="button" className="wk-btn wk-btn--small" onClick={rollMinor}>
+                  Roll d20
+                </button>
+                {rolled && (
+                  <span className="wk-minor__rolled" aria-live="polite">
+                    Rolled {rolled.join(', ')}
+                    {rolled[0] === 20 ? ' (20: roll twice)' : ''}
+                  </span>
+                )}
+              </div>
+              <ul className="wk-minors" role="group" aria-label="Minor properties from the DMG">
+                {OFFICIAL_MINOR_PROPERTIES.map((p) => {
+                  const prop = asMinorProperty(p);
+                  const on = draft.minorProperties.some((m) => m.id === prop.id);
+                  return (
+                    <li key={p.id}>
+                      <button type="button" className={on ? 'is-active' : ''} aria-pressed={on} onClick={() => toggleMinor(prop)}>
+                        <span className="wk-minors__roll">{p.roll[0] === p.roll[1] ? p.roll[0] : `${p.roll[0]}–${p.roll[1]}`}</span>
+                        <strong>{p.name}</strong>
+                        <small>{p.summary}</small>
                       </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="wk-hint">Add minor properties to your formula book to pick them here.</p>
+                    </li>
+                  );
+                })}
+              </ul>
+              {minorFormulas.length > 0 && (
+                <>
+                  <span className="wk-hint">From your formula book</span>
+                  <div className="wk-pills" role="group" aria-label="Minor properties from your book">
+                    {minorFormulas.map((f) => {
+                      const on = draft.minorProperties.some((m) => m.id === f.id);
+                      return (
+                        <button
+                          type="button"
+                          key={f.id}
+                          className={on ? 'is-active' : ''}
+                          aria-pressed={on}
+                          onClick={() => toggleMinor({ id: f.id, name: f.name, description: f.description })}
+                          title={f.description || undefined}
+                        >
+                          {f.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </section>
 
