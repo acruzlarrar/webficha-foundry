@@ -45,7 +45,7 @@ function RenameField({ name, onDone }) {
   );
 }
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false }) {
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false, showCards3dToggle = false }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -183,6 +183,19 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     <span>
                       Deck of Many Things
                       <small>Fortune-telling deck, saved in this browser</small>
+                    </span>
+                  </label>
+                )}
+                {showCards3dToggle && (
+                  <label className="menu__check">
+                    <input
+                      type="checkbox"
+                      checked={settings.cards3d !== false}
+                      onChange={(e) => onSettings({ ...settings, cards3d: e.target.checked })}
+                    />
+                    <span>
+                      3D cards
+                      <small>Shuffle, deal and flip the deck in 3D</small>
                     </span>
                   </label>
                 )}

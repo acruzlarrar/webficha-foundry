@@ -104,6 +104,15 @@ describe('The Deck', () => {
     act(() => root.unmount());
   });
 
+  it('con 3D activado pero sin WebGL usa la mesa CSS', async () => {
+    const { el, root } = render(<DeckLauncher store={memoryStore()} cards3d />);
+    await act(async () => el.querySelector('.deck-fab').click());
+    const panel = await until(() => el.querySelector('.deck[role="dialog"]'));
+    expect(panel.querySelector('.deck-spread')).not.toBeNull();
+    expect(panel.querySelector('canvas')).toBeNull();
+    act(() => root.unmount());
+  });
+
   it('si el portapapeles falla, enseña el texto para copiarlo a mano', async () => {
     writeText.mockRejectedValue(new Error('denied'));
     const { el, root } = render(<DeckLauncher store={memoryStore()} />);

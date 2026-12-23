@@ -425,6 +425,7 @@ export default function App() {
         settings={settings}
         onSettings={handleSettings}
         showTarotToggle={!supabase}
+        showCards3dToggle={!!tarotStore}
         accountSlot={
           <Account
             profile={profile?.id}
@@ -471,7 +472,7 @@ export default function App() {
         </div>
       )}
 
-      <DeckLauncher store={tarotStore} />
+      <DeckLauncher store={tarotStore} cards3d={settings.cards3d !== false} />
 
       {pending[0] && (
         <LoadDialog

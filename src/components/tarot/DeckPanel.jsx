@@ -1,20 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './tarot.css';
 import { Icon } from '../Icons.jsx';
 import { EyeMark } from './EyeMark.jsx';
-import TarotCard from './TarotCard.jsx';
+import { CssTable } from './DeckTable.jsx';
 import { CARDS } from '../../lib/tarot/cards.js';
 import { SPREADS, FOCUSES, spreadById, focusByKey } from '../../lib/tarot/spreads.js';
 import { drawCards } from '../../lib/tarot/draw.js';
 import { obsidianNote } from '../../lib/tarot/markdown.js';
 import { toRecord, fromRecord } from '../../lib/tarot/reading.js';
 import { formatDate } from '../../lib/app/format.js';
+import { supports3D, prefersReducedMotion, revealDelay3D } from '../../lib/tarot/timing.js';
+
+// Three.js y la mesa 3D solo se descargan si se van a usar.
+const Table3D = lazy(() => import('./Table3D.jsx'));
 
 const FLIP_STEP_MS = 320;
 
 const emptyDraws = (spread) => spread.positions.map(() => null);
 const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const prefersReducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** Texto de oráculo con encabezados "## …" → bloques para mostrarlo. */
 function InterpretationView({ text }) {
@@ -43,9 +46,10 @@ function InterpretationView({ text }) {
 
 /**
  * La Baraja de Muchas Cosas a pantalla completa. `store` guarda el historial (Supabase o navegador).
- * `Table` es la mesa: la versión CSS por defecto; la fase 3D la sustituye cuando se puede.
+ * Con `cards3d` (y WebGL, sin "reducir movimiento") la mesa es 3D; si no, la versión CSS.
  */
-export default function DeckPanel({ store, onClose, Table = null }) {
+export default function DeckPanel({ store, onClose, cards3d = true }) {
+  const use3D = useMemo(() => supports3D(cards3d), [cards3d]);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
   const [spreadId, setSpreadId] = useState('three');
@@ -134,11 +138,10 @@ export default function DeckPanel({ store, onClose, Table = null }) {
       setRevealed(drawn.map(() => true));
       return;
     }
-    // Se voltean una a una.
+    // Se voltean una a una (en 3D, cuando todas han llegado a la mesa).
     drawn.forEach((_, i) => {
-      timers.current.push(
-        setTimeout(() => setRevealed((r) => r.map((v, j) => (j === i ? true : v))), 450 + i * FLIP_STEP_MS),
-      );
+      const delay = use3D ? revealDelay3D(i, drawn.length) : 450 + i * FLIP_STEP_MS;
+      timers.current.push(setTimeout(() => setRevealed((r) => r.map((v, j) => (j === i ? true : v))), delay));
     });
   };
 
@@ -147,10 +150,13 @@ export default function DeckPanel({ store, onClose, Table = null }) {
     const index = draws.findIndex((d) => !d);
     if (index < 0) return;
     setDraws((list) => list.map((d, i) => (i === index ? { card, reversed: false } : d)));
-    setRevealed((list) => list.map((v, i) => (i === index ? true : v)));
+    // En 3D la carta llega boca abajo y se voltea con un clic; en CSS se ve directamente.
+    setRevealed((list) => list.map((v, i) => (i === index ? !use3D : v)));
     setInterpretation('');
     setSavedId(null);
   };
+
+  const reveal = (index) => setRevealed((list) => list.map((v, i) => (i === index ? true : v)));
 
   const toggleReversed = (index) => {
     setDraws((list) => list.map((d, i) => (i === index && d ? { ...d, reversed: !d.reversed } : d)));
@@ -248,7 +254,7 @@ export default function DeckPanel({ store, onClose, Table = null }) {
     return q ? CARDS.filter((c) => normalize(`${c.nombre} ${c.nombreIngles}`).includes(q)) : CARDS;
   }, [search]);
 
-  const tableProps = { spread, focus, draws, revealed, drawCount, mode, allowReversed, onToggleReversed: toggleReversed, onClear: clearSlot };
+  const tableProps = { spread, focus, draws, revealed, drawCount, mode, allowReversed, onToggleReversed: toggleReversed, onClear: clearSlot, onReveal: reveal };
 
   return (
     <div className="deck" role="dialog" aria-modal="true" aria-labelledby="deck-title">
@@ -325,7 +331,13 @@ export default function DeckPanel({ store, onClose, Table = null }) {
           <main className="deck__table">
             <p className="deck__spread-note">{spread.descripcion}</p>
 
-            {Table ? <Table {...tableProps} /> : <CssTable {...tableProps} />}
+            {use3D ? (
+              <Suspense fallback={<CssTable {...tableProps} />}>
+                <Table3D {...tableProps} />
+              </Suspense>
+            ) : (
+              <CssTable {...tableProps} />
+            )}
 
             <div className="deck__actions">
               {mode === 'draw' && (
@@ -402,47 +414,6 @@ export default function DeckPanel({ store, onClose, Table = null }) {
         </div>
       )}
     </div>
-  );
-}
-
-/** Mesa en CSS: posiciones con su nombre, carta y significado según el enfoque. */
-export function CssTable({ spread, focus, draws, revealed, mode, allowReversed, onToggleReversed, onClear }) {
-  return (
-    <ol className={`deck-spread deck-spread--${spread.id}`}>
-      {spread.positions.map((pos, i) => {
-        const d = draws[i];
-        const shown = d && revealed[i];
-        return (
-          <li key={pos.key} className={`deck-slot deck-slot--${pos.key}`}>
-            <span className="deck-slot__label">
-              {pos.label} <small>{pos.hint}</small>
-            </span>
-            <TarotCard card={d?.card} revealed={!!shown} reversed={!!d?.reversed} />
-            {mode === 'manual' && d && (
-              <span className="deck-slot__tools">
-                {allowReversed && (
-                  <button onClick={() => onToggleReversed(i)} aria-pressed={d.reversed}>
-                    {d.reversed ? 'Upright' : 'Reverse'}
-                  </button>
-                )}
-                <button onClick={() => onClear(i)} aria-label={`Remove ${d.card.nombre}`}>
-                  ×
-                </button>
-              </span>
-            )}
-            {shown && (
-              <div className="deck-slot__meaning">
-                <strong>
-                  {d.card.nombre}
-                  {d.reversed && <em> · invertida</em>}
-                </strong>
-                <p>{d.card.significados[focus.key]}</p>
-              </div>
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

@@ -128,3 +128,19 @@ describe('nota de Obsidian', () => {
     expect(demoteHeadings('# a\n### b\ntexto')).toBe('#### a\n#### b\ntexto');
   });
 });
+
+describe('mesa 3D: tiempos y reserva', async () => {
+  const { revealDelay3D, supports3D, DEAL } = await import('../lib/tarot/timing.js');
+
+  it('las cartas se voltean una a una, después de llegar todas a la mesa', () => {
+    const n = 3;
+    const lastLanding = DEAL.riffle + (n - 1) * DEAL.step + DEAL.travel;
+    expect(revealDelay3D(0, n)).toBeGreaterThan(lastLanding);
+    expect(revealDelay3D(1, n) - revealDelay3D(0, n)).toBe(DEAL.flipGap);
+  });
+
+  it('sin WebGL o con el ajuste desactivado se usa la versión CSS', () => {
+    expect(supports3D(false)).toBe(false);
+    expect(supports3D(true)).toBe(false); // jsdom no tiene WebGL
+  });
+});

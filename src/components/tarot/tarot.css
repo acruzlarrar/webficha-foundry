@@ -736,3 +736,63 @@
     transition: none;
   }
 }
+
+/* ---------- Mesa 3D ---------- */
+.deck3d {
+  display: grid;
+  gap: 14px;
+}
+
+.deck3d__stage {
+  position: relative;
+  height: clamp(300px, 52vh, 560px);
+  border: 1px solid var(--deck-line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #4a2e5c, #1a0f22 75%);
+}
+
+.deck3d__stage--five {
+  height: clamp(340px, 62vh, 640px);
+}
+
+.deck3d__stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+
+.deck-details {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+}
+
+.deck-details__item {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--deck-line);
+  border-radius: 14px;
+  background: rgba(10, 4, 16, 0.25);
+  text-align: center;
+}
+
+.deck-details__empty {
+  font-size: 0.88rem;
+  font-style: italic;
+  color: var(--deck-ink-soft);
+}
+
+@media (max-width: 600px) {
+  .deck3d__stage,
+  .deck3d__stage--five {
+    height: clamp(320px, 120vw, 560px);
+  }
+}
