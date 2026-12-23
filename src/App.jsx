@@ -207,6 +207,12 @@ export default function App() {
   const current = entries.find((e) => e.id === currentId) ?? entries[0] ?? null;
   const inCloud = !!current?.rowId;
 
+  // Lo que necesita la pestaña Workshop de la ficha actual: el almacén, la fila de la ficha y su JSON (para el objeto base).
+  const workshop = useMemo(
+    () => (workshopStore && current ? { store: workshopStore, characterId: current.rowId ?? null, actorJson: current.json } : null),
+    [workshopStore, current?.rowId, current?.json],
+  );
+
   useEffect(() => {
     if (!current) return;
     storage.saveLastId(current.id);
@@ -489,6 +495,7 @@ export default function App() {
           notesStore={notesStore}
           notesVisible={settings.notesVisible}
           onNotesVisible={(on) => handleSettings({ ...settings, notesVisible: on })}
+          workshop={workshop}
         />
       )}
 

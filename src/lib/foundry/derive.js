@@ -229,7 +229,7 @@ function itemImg(item) {
   return isAbsoluteUrl(item.img) ? item.img : null;
 }
 
-function iconKind(item) {
+export function iconKind(item) {
   if (item.type === 'weapon') return 'weapon';
   if (item.type === 'equipment') return ARMOR_TYPES.has(item.system.type?.value) || item.system.type?.value === 'shield' ? 'armor' : 'gear';
   if (item.type === 'consumable') return 'consumable';

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, lazy, useMemo, useState } from 'react';
 import SheetHeader from './SheetHeader.jsx';
 import CombatBlock from './CombatBlock.jsx';
 import { Abilities, Saves, Skills, Proficiencies } from './AbilityColumn.jsx';
@@ -6,6 +6,9 @@ import { AttacksTab, FeaturesTab, SpellsTab, InventoryTab, BiographyTab } from '
 import DetailPanel from './DetailPanel.jsx';
 import StickyLayer from './StickyLayer.jsx';
 import { useSlidingIndicator, useSwipe } from './fx.jsx';
+
+// Pestañas que solo existen en algunas fichas; su código se descarga al abrirlas.
+const WorkshopTab = lazy(() => import('./workshop/WorkshopTab.jsx'));
 
 const TABS = [
   ['attacks', 'Attacks', AttacksTab],
@@ -33,15 +36,17 @@ function StateToggles({ toggles, onToggle }) {
   );
 }
 
-export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStore, notesVisible = true, onNotesVisible = () => {} }) {
+export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStore, notesVisible = true, onNotesVisible = () => {}, workshop = null }) {
   const [tab, setTab] = useState('attacks');
   const [detail, setDetail] = useState(null);
-  const Active = (TABS.find(([key]) => key === tab) ?? TABS[0])[2];
+  // Workshop: solo con el permiso 'enchanting'.
+  const tabs = useMemo(() => (workshop ? [...TABS, ['workshop', 'Workshop', WorkshopTab]] : TABS), [workshop]);
+  const Active = (tabs.find(([key]) => key === tab) ?? tabs[0])[2];
   const [navRef, indicator] = useSlidingIndicator(tab);
-  const index = TABS.findIndex(([key]) => key === tab);
+  const index = Math.max(0, tabs.findIndex(([key]) => key === tab));
   const swipe = useSwipe(
-    () => setTab(TABS[Math.min(TABS.length - 1, index + 1)][0]),
-    () => setTab(TABS[Math.max(0, index - 1)][0]),
+    () => setTab(tabs[Math.min(tabs.length - 1, index + 1)][0]),
+    () => setTab(tabs[Math.max(0, index - 1)][0]),
   );
   const anyActive = sheet.toggles.some((t) => t.active);
 
@@ -63,7 +68,7 @@ export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStor
             <section className="card tabs-card reveal" style={{ '--i': 2 }} data-note-anchor="tabs">
               <nav className="tabs" role="tablist" ref={navRef}>
                 <span className="tabs__indicator" style={indicator} aria-hidden="true" />
-                {TABS.map(([key, labelText]) => (
+                {tabs.map(([key, labelText]) => (
                   <button
                     key={key}
                     role="tab"
@@ -77,7 +82,9 @@ export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStor
               </nav>
               <div className="tab-swipe" {...swipe}>
                 <div key={tab} className="tab-enter">
-                  <Active sheet={sheet} onOpen={setDetail} />
+                  <Suspense fallback={<p className="empty">Opening…</p>}>
+                    <Active sheet={sheet} onOpen={setDetail} workshop={workshop} />
+                  </Suspense>
                 </div>
               </div>
             </section>
