@@ -278,8 +278,8 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
 - **Taller:** migración 004 y permiso 'enchanting' **aplicados el 2026-12-23**. El primer intento no se aplicó entero y hubo que repetirlo. Comprobado desde fuera: las tablas dan 401/42501, las RPC con código falso dan `invalid_access` y las funciones privadas no están expuestas. Falta que el usuario lo pruebe en la web con el perfil del mago.
-- **Temas:** ejecutar `supabase/migrations/005_appearance.sql`. Sin ella, elegir tema en una ficha de Supabase da error al guardar (en el navegador sí funciona).
-- **Taller:** quedó por responder si el libro de fórmulas pasa a llamarse "Saved enchantments", con una frase que diga que es opcional, y si las *Quirks* se conectan a los proyectos.
+- **Temas:** migración 005 **aplicada el 2026-12-23**. Comprobado desde fuera: `characters` da 401/42501 y `update_appearance` con código falso da `invalid_access`. Falta que el usuario elija un tema en la web y vea que se guarda.
+- **Taller:** el libro de fórmulas **se queda con su nombre** (decidido por el usuario). Queda abierto si las *Quirks* se conectan a los proyectos.
 - **Baraja:** migración 003 y permisos aplicados. El usuario **no quiere pagar la API de Anthropic**: se usa *Copy prompt* en claude.ai, y *Interpret* queda oculto sin `ANTHROPIC_API_KEY`.
 - Fondo: confirmar si la imagen es propia o se tiene permiso del autor (para recortar o no su firma) y añadir el crédito del artista.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
