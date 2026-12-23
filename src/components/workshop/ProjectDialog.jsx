@@ -4,26 +4,14 @@ import { TattooMark } from './ProjectCard.jsx';
 import { RARITIES, CATEGORIES, MAX_HELPERS, MINOR_PROPERTY, CONSUMABLE_FACTOR, HOURS_PER_DAY, TOOL, rarityByKey, categoryByKey } from '../../lib/enchant/rules.js';
 import { projectCost, validateProject, toProject, knowsSpell } from '../../lib/enchant/projects.js';
 import { inventoryItems, rawItem, formatGold, purseInGold } from '../../lib/enchant/items.js';
+import { emptyDraft, guessCategory, suggestProjectName } from '../../lib/enchant/draft.js';
 import { OFFICIAL_MINOR_PROPERTIES, asMinorProperty, rollMinorProperty } from '../../lib/enchant/minor-properties.js';
 
 const normalize = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-/** Categoría más probable para un objeto del inventario. */
-function guessCategory(raw) {
-  if (!raw) return 'wondrous';
-  const name = normalize(raw.name ?? '');
-  if (raw.type === 'weapon') return /staff|baston|bastón/.test(name) ? 'staff' : 'weapon';
-  if (raw.type === 'equipment' && ['light', 'medium', 'heavy', 'shield'].includes(raw.system?.type?.value)) return 'armor';
-  if (/ring|anillo/.test(name)) return 'ring';
-  if (/wand|varita/.test(name)) return 'wand';
-  if (/staff|baston/.test(name)) return 'staff';
-  if (/rod|cetro|vara/.test(name)) return 'rod';
-  return 'wondrous';
-}
-
 function fromProject(project) {
   if (!project) {
-    return { name: '', category: '', rarity: 'uncommon', consumable: false, helpers: 0, effect: '', minorProperties: [], requiredSpell: '', attunement: false, baseItem: null, notes: '' };
+    return emptyDraft();
   }
   return { ...project, minorProperties: project.minorProperties ?? [] };
 }
@@ -62,11 +50,7 @@ export default function ProjectDialog({ sheet, actorJson, characterId, formulas,
 
   const suggestName = (patch) => {
     if (nameTouched) return {};
-    const next = { ...draft, ...patch };
-    const formula = formulas.find((f) => f.id === next.formulaId);
-    const baseName = next.category === 'tattoo' ? 'Tattoo' : next.baseItem?.name;
-    const name = formula ? (baseName ? `${baseName} of ${formula.name}` : formula.name) : baseName ? `Enchanted ${baseName}` : '';
-    return { name };
+    return { name: suggestProjectName({ ...draft, ...patch }, formulas) };
   };
 
   const pickItem = (item) => {
