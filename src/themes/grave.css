@@ -8,7 +8,7 @@
   --gv-bone: #d9d2c0;
   --gv-ash: #6e7173;
   --gv-crack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%236e7173' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M80 6 62 14 56 26 42 30 36 44 22 50M56 26l4 10 10 4M42 30l-6-8-10-2M36 44l2 12-6 10'/%3E%3C/svg%3E");
-  --gv-skull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110' fill='none' stroke='%235fbf96' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 6C26 6 12 22 12 44c0 14 6 22 14 28v14c0 4 3 6 6 6h36c3 0 6-2 6-6V72c8-6 14-14 14-28C88 22 74 6 50 6Z'/%3E%3Cpath d='M28 50c0-6 4-10 10-10s10 4 10 10-4 8-10 8-10-2-10-8ZM52 50c0-6 4-10 10-10s10 4 10 10-4 8-10 8-10-2-10-8Z' fill='%235fbf96' fill-opacity='.25'/%3E%3Cpath d='M50 62l-5 9h10Z'/%3E%3Cpath d='M38 92V80M46 92V80M54 92V80M62 92V80'/%3E%3Cpath d='M58 8l-4 12 6 6-4 10'/%3E%3C/svg%3E");
+  --gv-moth: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100' fill='none' stroke='%235fbf96' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M56 36C42 27 22 19 4 17c6 7 10 16 14 26 2 6 6 9 12 9 9 0 18-3 26-8Z'/%3E%3Cpath d='M64 36c14-9 34-17 52-19-6 7-10 16-14 26-2 6-6 9-12 9-9 0-18-3-26-8Z'/%3E%3Cpath d='M56 47c-10 2-19 6-24 11-3 3-3 7 0 10 4 4 10 6 16 5 5-1 8-6 9-12Z'/%3E%3Cpath d='M64 47c10 2 19 6 24 11 3 3 3 7 0 10-4 4-10 6-16 5-5-1-8-6-9-12Z'/%3E%3Cpath d='M55 38 22 23M54 41 14 31M53 44 26 49M56 51 38 60M57 55 46 70M65 38 98 23M66 41 106 31M67 44 94 49M64 51 82 60M63 55 74 70' stroke-width='.7' opacity='.65'/%3E%3Cpath d='M24 36c3-2 7-2 9 1M96 36c-3-2-7-2-9 1' stroke-width='1'/%3E%3Cpath d='M60 30c3.6 0 5.6 3.6 5.6 9s-2 9-5.6 9-5.6-3.6-5.6-9 2-9 5.6-9Z'/%3E%3Cpath d='M60 33.5c2.3 0 3.6 1.6 3.6 3.6 0 1.4-.7 2.3-1.5 2.8v1.6h-4.2v-1.6c-.8-.5-1.5-1.4-1.5-2.8 0-2 1.3-3.6 3.6-3.6Z' fill='%235fbf96' fill-opacity='.35' stroke-width='.7'/%3E%3Ccircle cx='58.6' cy='37.2' r='.8' fill='%235fbf96' stroke='none'/%3E%3Ccircle cx='61.4' cy='37.2' r='.8' fill='%235fbf96' stroke='none'/%3E%3Cpath d='M60 48c3 0 4 4 4 10s-2 16-4 20c-2-4-4-14-4-20s1-10 4-10Z'/%3E%3Cpath d='M56.5 55h7M56.8 61h6.4M57.6 67h4.8' stroke-width='.7'/%3E%3Ccircle cx='60' cy='27.6' r='2.4'/%3E%3Cpath d='M58.6 25.6C56 20 51 15 45 12M61.4 25.6C64 20 69 15 75 12' stroke-width='.9'/%3E%3Cpath d='M53 18l-1.6-2.6M50 15.6l-2-2.2M67 18l1.6-2.6M70 15.6l2-2.2' stroke-width='.7'/%3E%3C/svg%3E");
   --gv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235fbf96' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M10 2v16M5 7h10'/%3E%3C/svg%3E");
 }
 
@@ -25,7 +25,7 @@
     radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%);
 }
 
-/* ---------- Cabecera: lápida. La calavera al fondo y una grieta que la cruza ---------- */
+/* ---------- Cabecera: lápida. Una polilla de la muerte al fondo y una grieta que la cruza ---------- */
 :root[data-skin='grave'] .sheet-header {
   isolation: isolate;
   overflow: hidden;
@@ -42,11 +42,11 @@
   z-index: -1;
   right: 14px;
   top: 50%;
-  width: 110px;
-  aspect-ratio: 100 / 110;
+  width: 132px;
+  aspect-ratio: 120 / 100;
   translate: 0 -50%;
-  background: var(--gv-skull) center / contain no-repeat;
-  opacity: 0.18;
+  background: var(--gv-moth) center / contain no-repeat;
+  opacity: 0.22;
   pointer-events: none;
 }
 
