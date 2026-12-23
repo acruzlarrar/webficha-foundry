@@ -13,6 +13,7 @@ import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
 import { cloudReadings, localReadings } from './lib/tarot/history.js';
+import { interpretAvailable, streamInterpretation } from './lib/tarot/interpret.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 import DeckLauncher from './components/tarot/DeckLauncher.jsx';
 import { useTheme, useBackgroundArt } from './lib/app/appearance.js';
@@ -77,6 +78,7 @@ export default function App() {
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
   const [features, setFeatures] = useState([]); // funciones extra del perfil, p. ej. ['tarot']
+  const [interpretReady, setInterpretReady] = useState(false); // ¿hay función de Vercel para interpretar?
 
   useTheme(settings.theme);
   useBackgroundArt(settings.bgArt);
@@ -149,6 +151,30 @@ export default function App() {
 
   // La baraja: con Supabase, solo si el perfil tiene el permiso 'tarot'; sin Supabase, con el interruptor de ajustes.
   const hasTarot = supabase ? features.includes('tarot') : !!settings.tarot;
+
+  // La interpretación (función de Vercel) necesita el perfil y el código: solo con Supabase.
+  useEffect(() => {
+    if (!cloud || !hasTarot) {
+      setInterpretReady(false);
+      return undefined;
+    }
+    let alive = true;
+    interpretAvailable().then((ok) => alive && setInterpretReady(ok));
+    return () => {
+      alive = false;
+    };
+  }, [cloud, hasTarot]);
+
+  const interpreter = useMemo(() => {
+    if (!interpretReady || !cloud) return null;
+    return {
+      run: (record, onText, signal) =>
+        streamInterpretation({ auth: profile, record, onText, signal }).catch((e) => {
+          if (!lockOut(e) && cloudApi.isFeatureError(e)) setFeatures((list) => list.filter((f) => f !== 'tarot'));
+          throw e;
+        }),
+    };
+  }, [interpretReady, cloud, profile, lockOut]);
 
   const tarotStore = useMemo(() => {
     if (!hasTarot) return null;
@@ -472,7 +498,7 @@ export default function App() {
         </div>
       )}
 
-      <DeckLauncher store={tarotStore} cards3d={settings.cards3d !== false} />
+      <DeckLauncher store={tarotStore} cards3d={settings.cards3d !== false} interpreter={interpreter} />
 
       {pending[0] && (
         <LoadDialog

@@ -113,6 +113,52 @@ describe('The Deck', () => {
     act(() => root.unmount());
   });
 
+  it('Copy prompt copia el prompt del oráculo; sin intérprete no hay botón Interpret', async () => {
+    const { el, root } = render(<DeckLauncher store={memoryStore()} />);
+    await act(async () => el.querySelector('.deck-fab').click());
+    const panel = await until(() => el.querySelector('.deck[role="dialog"]'));
+    expect(button(panel, 'Interpret')).toBeUndefined();
+    const question = panel.querySelector('textarea');
+    await act(async () => {
+      setTextarea.call(question, '¿Quién nos traiciona?');
+      question.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => panel.querySelector('.deck__actions .deck-btn--primary').click());
+    await act(async () => button(panel, 'Copy prompt').click());
+    expect(writeText.mock.calls[0][0]).toContain('Eres un oráculo experto en la Baraja de Muchas Cosas');
+    expect(writeText.mock.calls[0][0]).toContain('¿Quién nos traiciona?');
+    act(() => root.unmount());
+  });
+
+  it('Interpret va mostrando el texto y al terminar guarda la lectura', async () => {
+    const store = memoryStore();
+    const interpreter = {
+      run: vi.fn(async (record, onText) => {
+        onText('## Pasado: X\n');
+        onText('Algo.\n\n## Síntesis\nVe al norte.');
+        return { text: '## Pasado: X\nAlgo.\n\n## Síntesis\nVe al norte.', stop: 'end_turn' };
+      }),
+    };
+    const { el, root } = render(<DeckLauncher store={store} interpreter={interpreter} />);
+    await act(async () => el.querySelector('.deck-fab').click());
+    const panel = await until(() => el.querySelector('.deck[role="dialog"]'));
+    const question = panel.querySelector('textarea');
+    await act(async () => {
+      setTextarea.call(question, '¿Saldrá bien?');
+      question.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => panel.querySelector('.deck__actions .deck-btn--primary').click());
+    await act(async () => button(panel, 'Interpret').click());
+    expect(interpreter.run).toHaveBeenCalledTimes(1);
+    expect(interpreter.run.mock.calls[0][0]).toMatchObject({ question: '¿Saldrá bien?', spread: 'three' });
+    expect(panel.querySelector('.deck-reading').textContent).toContain('Ve al norte.');
+    const saved = await store.list();
+    expect(saved).toHaveLength(1);
+    expect(saved[0].interpretation).toContain('## Síntesis');
+    expect(button(panel, 'Saved')).toBeTruthy();
+    act(() => root.unmount());
+  });
+
   it('si el portapapeles falla, enseña el texto para copiarlo a mano', async () => {
     writeText.mockRejectedValue(new Error('denied'));
     const { el, root } = render(<DeckLauncher store={memoryStore()} />);

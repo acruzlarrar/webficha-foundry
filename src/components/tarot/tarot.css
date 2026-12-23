@@ -473,6 +473,12 @@
   color: #fff6e8;
 }
 
+.deck-btn--oracle {
+  border-color: var(--deck-gold);
+  color: #f3dfb0;
+  background: rgba(201, 168, 106, 0.12);
+}
+
 .deck-btn--danger:hover:not(:disabled) {
   border-color: #ef798a;
   color: #f7a9a8;

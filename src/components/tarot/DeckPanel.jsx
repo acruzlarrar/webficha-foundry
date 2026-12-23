@@ -7,6 +7,7 @@ import { CARDS } from '../../lib/tarot/cards.js';
 import { SPREADS, FOCUSES, spreadById, focusByKey } from '../../lib/tarot/spreads.js';
 import { drawCards } from '../../lib/tarot/draw.js';
 import { obsidianNote } from '../../lib/tarot/markdown.js';
+import { buildPrompt } from '../../lib/tarot/prompt.js';
 import { toRecord, fromRecord } from '../../lib/tarot/reading.js';
 import { formatDate } from '../../lib/app/format.js';
 import { supports3D, prefersReducedMotion, revealDelay3D } from '../../lib/tarot/timing.js';
@@ -47,8 +48,9 @@ function InterpretationView({ text }) {
 /**
  * La Baraja de Muchas Cosas a pantalla completa. `store` guarda el historial (Supabase o navegador).
  * Con `cards3d` (y WebGL, sin "reducir movimiento") la mesa es 3D; si no, la versión CSS.
+ * `interpreter` (opcional) pide la interpretación a la función de Vercel; sin él solo está "Copy prompt".
  */
-export default function DeckPanel({ store, onClose, cards3d = true }) {
+export default function DeckPanel({ store, onClose, cards3d = true, interpreter = null }) {
   const use3D = useMemo(() => supports3D(cards3d), [cards3d]);
   const [question, setQuestion] = useState('');
   const [context, setContext] = useState('');
@@ -70,8 +72,10 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
   const [copyFallback, setCopyFallback] = useState(null);
   const [search, setSearch] = useState('');
   const [busy, setBusy] = useState(false);
+  const [streaming, setStreaming] = useState(false);
   const closeRef = useRef(null);
   const timers = useRef([]);
+  const abortRef = useRef(null);
 
   const complete = draws.every(Boolean);
   const canUse = complete && question.trim().length > 0;
@@ -89,6 +93,7 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
     return () => {
       document.body.classList.remove('no-scroll');
       clearTimers();
+      abortRef.current?.abort();
     };
   }, []);
 
@@ -183,6 +188,9 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
 
   const copyNote = () => copyText(obsidianNote({ ...reading, date: savedAt ?? new Date() }), 'Copied. Paste it into Obsidian.');
 
+  // Opción A: el prompt completo para pegarlo en la app de Claude (no cuesta nada ni necesita servidor).
+  const copyPrompt = () => copyText(buildPrompt(reading), 'Prompt copied. Paste it into the Claude app.');
+
   const loadHistory = useCallback(async () => {
     try {
       setHistory(await store.list());
@@ -196,11 +204,11 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
     if (tab === 'history' && history === null) loadHistory();
   }, [tab, history, loadHistory]);
 
-  const save = async () => {
-    if (!canUse || savedId) return;
+  const save = async (text = interpretation) => {
+    if (!canUse) return;
     setBusy(true);
     try {
-      const saved = await store.save(toRecord(reading));
+      const saved = await store.save(toRecord({ ...reading, interpretation: text }));
       setSavedId(saved.id);
       setSavedAt(saved.createdAt ?? Date.now());
       setHistory((list) => (list ? [saved, ...list] : list));
@@ -209,6 +217,26 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
       setMessage({ text: `Couldn't save: ${e.message}`, kind: 'error' });
     } finally {
       setBusy(false);
+    }
+  };
+
+  // Opción B: la interpretación en streaming desde la función de Vercel; al terminar se guarda la lectura.
+  const interpret = async () => {
+    if (!interpreter || !canUse || streaming) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStreaming(true);
+    setInterpretation('');
+    setSavedId(null);
+    try {
+      const { text } = await interpreter.run(toRecord(reading), (chunk) => setInterpretation((t) => t + chunk), controller.signal);
+      setInterpretation(text);
+      await save(text);
+    } catch (e) {
+      if (e.name !== 'AbortError') setMessage({ text: e.message || 'The oracle could not answer.', kind: 'error' });
+    } finally {
+      setStreaming(false);
+      abortRef.current = null;
     }
   };
 
@@ -341,14 +369,27 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
 
             <div className="deck__actions">
               {mode === 'draw' && (
-                <button className="deck-btn deck-btn--primary" onClick={shuffleAndDraw}>
+                <button className="deck-btn deck-btn--primary" onClick={shuffleAndDraw} disabled={streaming}>
                   Shuffle & draw
                 </button>
               )}
-              <button className="deck-btn" onClick={copyNote} disabled={!canUse}>
+              {interpreter &&
+                (streaming ? (
+                  <button className="deck-btn deck-btn--oracle" onClick={() => abortRef.current?.abort()}>
+                    Stop
+                  </button>
+                ) : (
+                  <button className="deck-btn deck-btn--oracle" onClick={interpret} disabled={!canUse}>
+                    Interpret
+                  </button>
+                ))}
+              <button className="deck-btn" onClick={copyPrompt} disabled={!canUse}>
+                Copy prompt
+              </button>
+              <button className="deck-btn" onClick={copyNote} disabled={!canUse || streaming}>
                 Copy as Obsidian note
               </button>
-              <button className="deck-btn" onClick={save} disabled={!canUse || !!savedId || busy}>
+              <button className="deck-btn" onClick={() => save()} disabled={!canUse || !!savedId || busy || streaming}>
                 {savedId ? 'Saved' : busy ? 'Saving…' : 'Save reading'}
               </button>
             </div>
@@ -383,11 +424,16 @@ export default function DeckPanel({ store, onClose, cards3d = true }) {
                 <textarea
                   rows={interpretation ? 10 : 3}
                   value={interpretation}
+                  readOnly={streaming}
                   onChange={(e) => {
                     setInterpretation(e.target.value);
                     setSavedId(null);
                   }}
-                  placeholder="Paste the oracle's answer here, or leave it empty: each card already shows its meaning."
+                  placeholder={
+                    interpreter
+                      ? 'Press Interpret, or paste an answer here. Empty is fine too: each card already shows its meaning.'
+                      : "Copy the prompt into the Claude app and paste the answer here, or leave it empty: each card already shows its meaning."
+                  }
                 />
               </label>
               {interpretation.trim() && <InterpretationView text={interpretation} />}

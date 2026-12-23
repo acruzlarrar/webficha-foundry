@@ -5,7 +5,7 @@ import { DeckIcon } from './EyeMark.jsx';
 const DeckPanel = lazy(() => import('./DeckPanel.jsx'));
 
 /** Botón flotante de la baraja. Sin `store` (el perfil no tiene la baraja) no se pinta nada. */
-export default function DeckLauncher({ store, cards3d = true }) {
+export default function DeckLauncher({ store, cards3d = true, interpreter = null }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef(null);
   const close = useCallback(() => {
@@ -27,7 +27,7 @@ export default function DeckLauncher({ store, cards3d = true }) {
             </div>
           }
         >
-          <DeckPanel store={store} onClose={close} cards3d={cards3d} />
+          <DeckPanel store={store} onClose={close} cards3d={cards3d} interpreter={interpreter} />
         </Suspense>
       )}
     </>
