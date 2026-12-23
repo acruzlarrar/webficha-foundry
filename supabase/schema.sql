@@ -53,6 +53,8 @@ create table public.characters (
   exported_at timestamptz,
   portrait text check (portrait is null or length(portrait) < 600000),
   toggles jsonb not null default '[]'::jsonb,
+  -- Tema visual de la ficha: { skin, variant, dice }.
+  appearance jsonb not null default '{}'::jsonb check (jsonb_typeof(appearance) = 'object' and octet_length(appearance::text) < 4000),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -1085,3 +1087,27 @@ grant execute on function
   public.delete_enchant_formula(text, text, uuid)
 to anon, authenticated;
 -- <<< funciones del taller
+
+-- >>> funciones de apariencia (idénticas en schema.sql y en migrations/005_appearance.sql)
+create or replace function public.update_appearance(p_profile text, p_code text, p_id uuid, p_appearance jsonb)
+returns public.characters
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  saved public.characters;
+begin
+  perform private.check_access(p_profile, p_code);
+  perform private.check_owner(p_profile, p_id);
+  update public.characters
+     set appearance = coalesce(p_appearance, '{}'::jsonb)
+   where id = p_id and profile = p_profile
+  returning * into saved;
+  return saved;
+end;
+$$;
+
+revoke all on function public.update_appearance(text, text, uuid, jsonb) from public;
+grant execute on function public.update_appearance(text, text, uuid, jsonb) to anon, authenticated;
+-- <<< funciones de apariencia

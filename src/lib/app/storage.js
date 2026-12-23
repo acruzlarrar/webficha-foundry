@@ -22,11 +22,14 @@ function write(key, value) {
 export const storage = {
   library: () => read('library', {}),
   saveLibrary: (lib) => write('library', lib),
-  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, tarot: false, cards3d: true, enchanting: false, ...read('settings', {}) }),
+  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, tarot: false, cards3d: true, enchanting: false, skins: false, themeEffects: true, cursorTrail: true, ambient: true, ...read('settings', {}) }),
   saveSettings: (s) => write('settings', s),
   toggles: (id) => read(`toggles:${id}`, []),
   saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),
   portrait: (id) => read(`portrait:${id}`, null),
+  // Tema visual de la ficha en el modo solo navegador: { skin, variant, dice }.
+  appearance: (id) => read(`appearance:${id}`, {}),
+  saveAppearance: (id, value) => write(`appearance:${id}`, value && Object.keys(value).length ? value : null),
   savePortrait: (id, dataUrl) => write(`portrait:${id}`, dataUrl),
   notes: (id) => read(`notes:${id}`, {}),
   saveNotes: (id, data) => write(`notes:${id}`, data),

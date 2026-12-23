@@ -5,6 +5,7 @@ const schema = fs.readFileSync('supabase/schema.sql', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/002_private_access.sql', 'utf8');
 const tarot = fs.readFileSync('supabase/migrations/003_tarot.sql', 'utf8');
 const enchanting = fs.readFileSync('supabase/migrations/004_enchanting.sql', 'utf8');
+const appearance = fs.readFileSync('supabase/migrations/005_appearance.sql', 'utf8');
 const example = fs.readFileSync('supabase/setup-secrets.example.sql', 'utf8');
 
 const functionsBlock = (sql) => sql.slice(sql.indexOf('-- >>> funciones de acceso'), sql.indexOf('-- <<< funciones de acceso'));
@@ -47,7 +48,7 @@ describe('SQL de Supabase', () => {
   });
 
   it('en el repo no hay ni perfiles reales ni código del grupo', () => {
-    for (const sql of [schema, migration, tarot, enchanting, example]) expect(sql).not.toMatch(/hilda|braum|vanya|astor|myrrith|rynnara/i);
+    for (const sql of [schema, migration, tarot, enchanting, appearance, example]) expect(sql).not.toMatch(/hilda|braum|vanya|astor|myrrith|rynnara/i);
     expect(example).toMatch(/CAMBIA-ESTO/);
     expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/^supabase\/setup-secrets\.sql$/m);
   });
@@ -130,5 +131,28 @@ describe('SQL del taller (004)', () => {
     expect(enchanting).not.toMatch(/drop table/i);
     expect(enchanting).toMatch(/references public\.characters \(id\) on delete set null/);
     expect(example).toMatch(/-- insert into private\.profile_features \(profile, feature\) values \('perfil', 'enchanting'\)/);
+  });
+});
+
+describe('SQL del tema por ficha (005)', () => {
+  const block = (sql) => sql.slice(sql.indexOf('-- >>> funciones de apariencia'), sql.indexOf('-- <<< funciones de apariencia'));
+
+  it('schema.sql y la migración 005 tienen la misma función', () => {
+    expect(block(schema).length).toBeGreaterThan(300);
+    expect(block(schema)).toBe(block(appearance));
+  });
+
+  it('update_appearance comprueba acceso y que la ficha sea del perfil', () => {
+    const def = block(appearance);
+    expect(def).toMatch(/security definer\s+set search_path = ''/);
+    expect(def).toMatch(/perform private\.check_access\(p_profile, p_code\)/);
+    expect(def).toMatch(/perform private\.check_owner\(p_profile, p_id\)/);
+    expect(def).toMatch(/revoke all on function public\.update_appearance\(text, text, uuid, jsonb\) from public/);
+  });
+
+  it('la columna tiene límite de tamaño y la migración no borra datos', () => {
+    for (const sql of [schema, appearance]) expect(sql).toMatch(/octet_length\(appearance::text\) < 4000/);
+    expect(appearance).not.toMatch(/drop table/i);
+    expect(appearance).toMatch(/add column if not exists appearance/);
   });
 });

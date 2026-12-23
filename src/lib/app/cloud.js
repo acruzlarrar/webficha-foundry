@@ -54,6 +54,7 @@ const toEntry = (row) => ({
   exportedAt: row.exported_at ? new Date(row.exported_at).getTime() : null,
   portrait: row.portrait,
   toggles: row.toggles ?? [],
+  appearance: row.appearance ?? {},
   source: 'cloud',
 });
 
@@ -260,4 +261,9 @@ export async function updateEnchantFormula(auth, id, patch) {
 
 export async function deleteEnchantFormula(auth, id) {
   await call('delete_enchant_formula', auth, { p_id: id });
+}
+
+/** El tema visual de una ficha: { skin, variant, dice }. */
+export async function updateAppearance(auth, rowId, appearance) {
+  return toEntry(await call('update_appearance', auth, { p_id: rowId, p_appearance: appearance ?? {} }));
 }

@@ -45,7 +45,7 @@ function RenameField({ name, onDone }) {
   );
 }
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false, showCards3dToggle = false }) {
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false, showCards3dToggle = false, onOpenThemes = null }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -185,6 +185,54 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                       <small>Fortune-telling deck, saved in this browser</small>
                     </span>
                   </label>
+                )}
+                <label className="menu__check">
+                  <input type="checkbox" checked={!!settings.skins} onChange={(e) => onSettings({ ...settings, skins: e.target.checked })} />
+                  <span>
+                    Character themes
+                    <small>Each sheet can wear its own look (off: the classic codex)</small>
+                  </span>
+                </label>
+                {settings.skins && (
+                  <div className="menu__sub">
+                    {onOpenThemes && (
+                      <button
+                        type="button"
+                        className="button button--ghost menu__theme-btn"
+                        onClick={() => {
+                          setOpen(false);
+                          onOpenThemes();
+                        }}
+                      >
+                        Choose this sheet's theme…
+                      </button>
+                    )}
+                    <label className="menu__check">
+                      <input type="checkbox" checked={settings.themeEffects !== false} onChange={(e) => onSettings({ ...settings, themeEffects: e.target.checked })} />
+                      <span>
+                        Theme effects
+                        <small>Everything animated in themes</small>
+                      </span>
+                    </label>
+                    <label className="menu__check">
+                      <input
+                        type="checkbox"
+                        checked={settings.ambient !== false}
+                        disabled={settings.themeEffects === false}
+                        onChange={(e) => onSettings({ ...settings, ambient: e.target.checked })}
+                      />
+                      <span>Ambient background</span>
+                    </label>
+                    <label className="menu__check">
+                      <input
+                        type="checkbox"
+                        checked={settings.cursorTrail !== false}
+                        disabled={settings.themeEffects === false}
+                        onChange={(e) => onSettings({ ...settings, cursorTrail: e.target.checked })}
+                      />
+                      <span>Cursor trail</span>
+                    </label>
+                  </div>
                 )}
                 {showTarotToggle && (
                   <label className="menu__check">

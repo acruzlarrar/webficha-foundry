@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import TopBar from './components/TopBar.jsx';
 import Sheet from './components/Sheet.jsx';
 import Account from './components/Account.jsx';
@@ -17,7 +17,12 @@ import { cloudWorkshop, localWorkshop } from './lib/enchant/store.js';
 import { interpretAvailable, streamInterpretation } from './lib/tarot/interpret.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 import DeckLauncher from './components/tarot/DeckLauncher.jsx';
-import { useTheme, useBackgroundArt } from './lib/app/appearance.js';
+import { useTheme, useBackgroundArt, useSkin, usePauseWhenHidden } from './lib/app/appearance.js';
+import { themeById } from './lib/app/themes.js';
+import ThemeEffects from './components/themes/ThemeEffects.jsx';
+
+// El selector de temas solo se descarga al abrirlo.
+const ThemePicker = lazy(() => import('./components/themes/ThemePicker.jsx'));
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -74,6 +79,9 @@ export default function App() {
   const [settings, setSettings] = useState(() => storage.settings());
   const [localToggles, setLocalToggles] = useState([]);
   const [localPortrait, setLocalPortrait] = useState(null);
+  const [localAppearance, setLocalAppearance] = useState({});
+  const [previewAppearance, setPreviewAppearance] = useState(null); // al pasar el ratón por el selector de temas
+  const [themesOpen, setThemesOpen] = useState(false);
   const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState([]); // JSON cargados que esperan nombre en el diálogo
   const [dragging, setDragging] = useState(false);
@@ -83,6 +91,7 @@ export default function App() {
 
   useTheme(settings.theme);
   useBackgroundArt(settings.bgArt);
+  usePauseWhenHidden();
 
   const flash = useCallback((text, kind = 'info') => {
     setNotice({ text, kind, at: Date.now() });
@@ -218,10 +227,36 @@ export default function App() {
     storage.saveLastId(current.id);
     setLocalToggles(storage.toggles(current.id));
     setLocalPortrait(storage.portrait(current.id));
+    setLocalAppearance(storage.appearance(current.id));
   }, [current?.id]);
 
   const toggles = inCloud ? current.toggles : localToggles;
   const portrait = inCloud ? current.portrait : localPortrait;
+
+  // Tema de la ficha (va con la ficha). Con "Character themes" apagado, todo se ve con el clásico.
+  const appearance = (inCloud ? current.appearance : localAppearance) ?? {};
+  const shownAppearance = previewAppearance ?? appearance;
+  const activeTheme = themeById(settings.skins ? shownAppearance.skin : 'classic');
+  useSkin({ enabled: !!settings.skins, skin: shownAppearance.skin, variant: shownAppearance.variant });
+
+  const handleAppearance = useCallback(
+    async (next) => {
+      if (!current) return;
+      if (current.rowId) {
+        const rowId = current.rowId;
+        setCloudEntries((list) => list.map((e) => (e.rowId === rowId ? { ...e, appearance: next } : e)));
+        try {
+          await cloudApi.updateAppearance(profile, rowId, next);
+        } catch (e) {
+          if (!lockOut(e)) flash(`Couldn't save the theme: ${e.message}`, 'error');
+        }
+      } else {
+        storage.saveAppearance(current.id, next);
+        setLocalAppearance(next);
+      }
+    },
+    [current, profile, lockOut, flash],
+  );
 
   const { sheet, error } = useMemo(() => {
     if (!current) return { sheet: null, error: null };
@@ -267,8 +302,13 @@ export default function App() {
         const saved = replaceId
           ? await cloudApi.replaceCharacter(profile, replaceId, sheetData)
           : await cloudApi.saveCharacter(profile, sheetData, { portrait: twin?.portrait ?? null, toggles: twin?.toggles ?? [] });
-        setCloudEntries((list) => [...list.filter((e) => e.id !== saved.id), saved]);
-        setCurrentId(saved.id);
+        // El tema también se hereda de la versión anterior del personaje.
+        let entry = saved;
+        if (!replaceId && twin?.appearance && Object.keys(twin.appearance).length) {
+          entry = await cloudApi.updateAppearance(profile, saved.rowId, twin.appearance).catch(() => saved);
+        }
+        setCloudEntries((list) => [...list.filter((e) => e.id !== entry.id), entry]);
+        setCurrentId(entry.id);
         done();
         flash(replaceId ? `Replaced with ${name}.` : `Saved ${name}.`);
       } catch (e) {
@@ -282,6 +322,7 @@ export default function App() {
     if (!storage.saveLibrary(next)) throw new Error('Not enough browser storage to save this sheet. Delete one you no longer use.');
     if (!replaceId && twin) {
       storage.savePortrait(id, storage.portrait(twin.id));
+      storage.saveAppearance(id, storage.appearance(twin.id));
       storage.saveToggles(id, storage.toggles(twin.id));
     }
     setLibrary(next);
@@ -326,6 +367,7 @@ export default function App() {
     if (!presets.some((p) => p.id === entry.id)) {
       storage.saveToggles(entry.id, []);
       storage.savePortrait(entry.id, null);
+      storage.saveAppearance(entry.id, null);
       storage.saveNotes(entry.id, null);
       setCurrentId(null);
     }
@@ -372,6 +414,8 @@ export default function App() {
         if (p) patch.portrait = p;
         if (t.length) patch.toggles = t;
         if (Object.keys(patch).length) await cloudApi.updateCharacter(profile, saved.rowId, patch);
+        const look = storage.appearance(id);
+        if (Object.keys(look).length) await cloudApi.updateAppearance(profile, saved.rowId, look);
         const notes = storage.notes(id);
         if (notes && (notes.notes || notes.todos?.length || notes.stickies?.length)) await cloudApi.saveNotes(profile, saved.rowId, notes);
         delete local[id];
@@ -471,6 +515,7 @@ export default function App() {
         onSettings={handleSettings}
         showTarotToggle={!supabase}
         showCards3dToggle={!!tarotStore}
+        onOpenThemes={current ? () => setThemesOpen(true) : null}
         accountSlot={
           <Account
             profile={profile?.id}
@@ -519,6 +564,23 @@ export default function App() {
       )}
 
       <DeckLauncher store={tarotStore} cards3d={settings.cards3d !== false} interpreter={interpreter} />
+
+      <ThemeEffects theme={activeTheme} variant={shownAppearance.variant} settings={settings} />
+
+      {themesOpen && current && (
+        <Suspense fallback={null}>
+          <ThemePicker
+            appearance={appearance}
+            themeSetting={settings.theme}
+            onChange={handleAppearance}
+            onPreview={setPreviewAppearance}
+            onClose={() => {
+              setPreviewAppearance(null);
+              setThemesOpen(false);
+            }}
+          />
+        </Suspense>
+      )}
 
       {pending[0] && (
         <LoadDialog

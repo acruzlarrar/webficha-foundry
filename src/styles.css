@@ -4339,3 +4339,54 @@ button.panel-roll:hover {
     transition: none;
   }
 }
+
+/* ---------- Temas por ficha: ajustes y capas de efectos (los adornos de cada tema van en src/themes/) ---------- */
+.menu__sub {
+  display: grid;
+  gap: 6px;
+  margin: -4px 0 4px;
+  padding-left: 14px;
+  border-left: 2px solid var(--line);
+}
+
+.menu__theme-btn {
+  justify-content: flex-start;
+}
+
+/* Fondo animado: detrás de la ficha, encima del fondo de biblioteca */
+.skin-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.skin-ambient__p {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+}
+
+/* Rastro del cursor: encima de todo, sin eventos */
+.skin-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+
+/* Con la pestaña oculta, las animaciones de los temas se paran */
+:root.skin-paused .skin-ambient,
+:root.skin-paused .skin-ambient * {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skin-ambient,
+  .skin-cursor {
+    display: none;
+  }
+}
