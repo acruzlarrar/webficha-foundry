@@ -253,7 +253,7 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 ## Pendiente o por decidir
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
-- **Taller:** ejecutar `supabase/migrations/004_enchanting.sql` y dar `'enchanting'` con `profile_features` al perfil del mago.
+- **Taller:** migración 004 y permiso 'enchanting' **aplicados el 2026-12-23**. El primer intento no se aplicó entero y hubo que repetirlo. Comprobado desde fuera: las tablas dan 401/42501, las RPC con código falso dan `invalid_access` y las funciones privadas no están expuestas. Falta que el usuario lo pruebe en la web con el perfil del mago.
 - **Pendiente:** un plan para los temas por personaje, según `PROMPT-temas-personaje.md` (ignorado por git), antes de escribir código.
 - **Baraja:**
   - ejecutar `supabase/migrations/003_tarot.sql`;
