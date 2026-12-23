@@ -12,8 +12,9 @@ import { resizeImage } from './lib/app/image.js';
 import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
-import { cloudReadings, localReadings } from './lib/tarot/reading.js';
+import { cloudReadings, localReadings } from './lib/tarot/history.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
+import DeckLauncher from './components/tarot/DeckLauncher.jsx';
 import { useTheme, useBackgroundArt } from './lib/app/appearance.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -469,6 +470,8 @@ export default function App() {
           </p>
         </div>
       )}
+
+      <DeckLauncher store={tarotStore} />
 
       {pending[0] && (
         <LoadDialog

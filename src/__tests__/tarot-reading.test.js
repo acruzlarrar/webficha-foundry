@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { cardById } from '../lib/tarot/cards.js';
 import { spreadById, focusByKey } from '../lib/tarot/spreads.js';
-import { toRecord, fromRecord, localReadings, cloudReadings } from '../lib/tarot/reading.js';
+import { toRecord, fromRecord } from '../lib/tarot/reading.js';
+import { localReadings, cloudReadings } from '../lib/tarot/history.js';
 
 function memoryStorage() {
   let list = [];
