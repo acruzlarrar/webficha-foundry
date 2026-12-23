@@ -1048,3 +1048,49 @@
     transition: none;
   }
 }
+
+/* ---------- Export a Foundry ---------- */
+.wk-dialog--export {
+  width: min(640px, 100%);
+}
+
+.wk-export__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--wk-gold) 45%, var(--line));
+  border-radius: var(--radius-sm);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, #f6e7b8 40%, transparent), transparent 70%),
+    var(--paper-2);
+}
+
+.wk-export__item strong {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.25rem;
+  color: var(--heading);
+}
+
+.wk-export__item small {
+  flex-basis: 100%;
+  color: var(--ink-faint);
+}
+
+.wk-export__steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.wk-export__json {
+  font-family: ui-monospace, 'Cascadia Code', monospace;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  white-space: pre;
+}

@@ -5,6 +5,7 @@ import ProjectCard from './ProjectCard.jsx';
 import ProjectDialog from './ProjectDialog.jsx';
 import TimeskipDialog from './TimeskipDialog.jsx';
 import FormulaBook from './FormulaBook.jsx';
+import ExportDialog from './ExportDialog.jsx';
 import { isActive } from '../../lib/enchant/projects.js';
 import { TOOL } from '../../lib/enchant/rules.js';
 import { enchanterTool, purseInGold, formatGold } from '../../lib/enchant/items.js';
@@ -20,10 +21,10 @@ const prefersReducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-m
 
 /**
  * Pestaña Workshop: proyectos de encantamiento del perfil (con permiso 'enchanting'), saltos de tiempo y libro de fórmulas.
- * `workshop` = { store, characterId, actorJson, ExportDialog? }.
+ * `workshop` = { store, characterId, actorJson }.
  */
 export default function WorkshopTab({ sheet, workshop }) {
-  const { store, characterId, actorJson, ExportDialog } = workshop;
+  const { store, characterId, actorJson } = workshop;
   const [projects, setProjects] = useState(null);
   const [formulas, setFormulas] = useState([]);
   const [view, setView] = useState('projects');
@@ -215,7 +216,7 @@ export default function WorkshopTab({ sheet, workshop }) {
                     onEdit={(project) => setDialog({ type: 'project', project })}
                     onUpdate={(patch) => updateProject(p, patch)}
                     onDelete={deleteProject}
-                    onExport={ExportDialog ? (project) => setDialog({ type: 'export', project }) : null}
+                    onExport={(project) => setDialog({ type: 'export', project })}
                   />
                 ))}
               </div>
@@ -253,7 +254,7 @@ export default function WorkshopTab({ sheet, workshop }) {
           document.body,
         )}
       {dialog?.type === 'skip' && createPortal(<TimeskipDialog projects={projects ?? []} onApply={applySkip} onClose={() => setDialog(null)} />, document.body)}
-      {dialog?.type === 'export' && ExportDialog && createPortal(<ExportDialog project={dialog.project} onClose={() => setDialog(null)} />, document.body)}
+      {dialog?.type === 'export' && createPortal(<ExportDialog project={dialog.project} enchanter={sheet?.name} onClose={() => setDialog(null)} />, document.body)}
     </div>
   );
 }
