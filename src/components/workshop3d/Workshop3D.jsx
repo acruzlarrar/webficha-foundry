@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadWorkshopModels, disposeTemplates } from '../../lib/enchant/workshop3d/loader.js';
 import { WorkshopScene } from '../../lib/enchant/workshop3d/scene.js';
+import { WorkshopSound } from '../../lib/enchant/workshop3d/sound.js';
 import { shelfItems } from '../../lib/enchant/workshop3d/models.js';
 import { STATES, createRitual, step, nextHint, readyToClose } from '../../lib/enchant/ritual.js';
 import { isActive, progress } from '../../lib/enchant/projects.js';
@@ -63,7 +64,10 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
   const onFailRef = useRef(onFail);
   onFailRef.current = onFail;
 
-  const { sheet, actorJson, characterId, projects = [], formulas = [], knownSpells = [], purse = 0, run } = ctx;
+  const { sheet, actorJson, characterId, projects = [], formulas = [], knownSpells = [], purse = 0, run, sounds = false, quick = false } = ctx;
+  const soundRef = useRef(null);
+  soundRef.current ??= new WorkshopSound(sounds);
+  const quickRef = useRef(quick);
   const inventory = useMemo(() => inventoryItems(sheet), [sheet]);
   const minorProps = useMemo(
     () => [...OFFICIAL_MINOR_PROPERTIES.map(asMinorProperty), ...formulas.filter((f) => f.kind === 'minor_property').map((f) => ({ id: f.id, name: f.name, description: f.description }))],
@@ -184,6 +188,8 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
           reducedMotion: reducedMotion(),
           fontFamily: RITUAL_FONT,
           onFail: () => onFailRef.current(),
+          sound: soundRef.current,
+          quick: quickRef.current,
           onEvent: (ev) => sendRef.current(ev),
           onHover: (info) => setHover(info?.label ? info : null),
           onBook: () => setBook((b) => (b ? null : 'items')),
@@ -209,6 +215,7 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
       observer.disconnect();
       sceneRef.current?.dispose();
       sceneRef.current = null;
+      soundRef.current?.dispose();
       if (import.meta.env?.DEV) delete globalThis.__ws3d;
       if (templates) disposeTemplates(templates);
       canvas.remove();
@@ -233,6 +240,12 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
     return () => clearInterval(id);
   }, [ready]);
 
+  // El libro suena al abrirse (si los sonidos están activados)
+  const bookOpen = !!book;
+  useEffect(() => {
+    if (bookOpen) soundRef.current?.play('book', { volume: 0.7 });
+  }, [bookOpen]);
+
   // Escape: primero cierra el libro (el panel se cierra con el siguiente)
   useEffect(() => {
     const onKey = (e) => {
@@ -245,10 +258,25 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [book]);
 
-  const hint = nextHint(ritual, { readyProject });
+  const baseHint = nextHint(ritual, { readyProject });
+  // Quick enchant: un solo botón hace la pluma, la escritura, el pergamino y el sellado seguidos
+  const QUICK_CHAIN = {
+    [STATES.DRY]: ['DIP_QUILL', 'WRITE_DONE', 'SCROLL_ON_ITEM', 'CHANNEL_FULL'],
+    [STATES.WET]: ['WRITE_DONE', 'SCROLL_ON_ITEM', 'CHANNEL_FULL'],
+    [STATES.COMPONENTS]: ['SCROLL_ON_ITEM', 'CHANNEL_FULL'],
+    [STATES.CHANNEL]: ['CHANNEL_FULL'],
+  };
+  const chain = quick ? QUICK_CHAIN[ritual.state] : null;
+  const hint = chain
+    ? { text: 'Choose properties and gold in the book, then enchant it', button: { label: 'Enchant it', event: { type: 'QUICK' } } }
+    : baseHint;
   // Pasos con animación propia en la escena: el botón la hace igual que el gesto
   const pressHint = (event) => {
     const sc = sceneRef.current;
+    if (event.type === 'QUICK') {
+      for (const type of chain) if (!send({ type }).ok) return null;
+      return null;
+    }
     if (event.type === 'STAMP_SEAL' && sc) return sc.stampSeal();
     return send(event);
   };
@@ -264,7 +292,7 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
   };
   const active = ritual.state !== STATES.IDLE;
   // Pasos que se hacen eligiendo en el libro: el botón abre la página adecuada
-  const bookFor = { [STATES.IDLE]: 'items', [STATES.PLACED]: 'formulas', [STATES.COMPONENTS]: 'components' }[ritual.state];
+  const bookFor = { [STATES.IDLE]: 'items', [STATES.PLACED]: 'formulas', [STATES.COMPONENTS]: 'components', ...(quick ? { [STATES.DRY]: 'components', [STATES.WET]: 'components' } : {}) }[ritual.state];
 
   return (
     <div className="ws3d">
@@ -316,7 +344,7 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
                 {hint.button.label}
               </button>
             )}
-            {!hint.button && bookFor && (
+            {(!hint.button || chain) && bookFor && (
               <button type="button" className="wk-btn wk-btn--gold" onClick={() => setBook(bookFor)}>
                 {bookFor === 'items' ? 'Choose an item' : bookFor === 'formulas' ? 'Choose a formula' : 'Choose properties'}
               </button>

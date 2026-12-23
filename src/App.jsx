@@ -217,9 +217,13 @@ export default function App() {
   const inCloud = !!current?.rowId;
 
   // Lo que necesita la pestaña Workshop de la ficha actual: el almacén, la fila de la ficha y su JSON (para el objeto base).
+  const workshopPrefs = useMemo(
+    () => ({ enabled3d: settings.workshop3d !== false, sounds: !!settings.workshopSounds, quick: !!settings.quickEnchant }),
+    [settings.workshop3d, settings.workshopSounds, settings.quickEnchant],
+  );
   const workshop = useMemo(
-    () => (workshopStore && current ? { store: workshopStore, characterId: current.rowId ?? null, actorJson: current.json } : null),
-    [workshopStore, current?.rowId, current?.json],
+    () => (workshopStore && current ? { store: workshopStore, characterId: current.rowId ?? null, actorJson: current.json, prefs: workshopPrefs } : null),
+    [workshopStore, current?.rowId, current?.json, workshopPrefs],
   );
 
   useEffect(() => {
@@ -515,6 +519,7 @@ export default function App() {
         onSettings={handleSettings}
         showTarotToggle={!supabase}
         showCards3dToggle={!!tarotStore}
+        showWorkshopToggles={!!workshopStore}
         onOpenThemes={current ? () => setThemesOpen(true) : null}
         accountSlot={
           <Account
@@ -616,7 +621,7 @@ export default function App() {
         <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">
           CC BY-SA 4.0
         </a>
-        .
+        . Workshop models by Quaternius and Kay Lousberg, sounds by Kenney (CC0).
       </footer>
     </DiceProvider>
   );

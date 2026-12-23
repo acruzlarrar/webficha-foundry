@@ -45,7 +45,7 @@ function RenameField({ name, onDone }) {
   );
 }
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false, showCards3dToggle = false, onOpenThemes = null }) {
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false, showCards3dToggle = false, showWorkshopToggles = false, onOpenThemes = null }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -259,6 +259,44 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                       <small>Shuffle, deal and flip the deck in 3D</small>
                     </span>
                   </label>
+                )}
+                {showWorkshopToggles && (
+                  <>
+                    <label className="menu__check">
+                      <input
+                        type="checkbox"
+                        checked={settings.workshop3d !== false}
+                        onChange={(e) => onSettings({ ...settings, workshop3d: e.target.checked })}
+                      />
+                      <span>
+                        3D workshop
+                        <small>Enchant at a candlelit bench, with your hands</small>
+                      </span>
+                    </label>
+                    {settings.workshop3d !== false && (
+                      <div className="menu__sub">
+                        <label className="menu__check">
+                          <input
+                            type="checkbox"
+                            checked={!!settings.workshopSounds}
+                            onChange={(e) => onSettings({ ...settings, workshopSounds: e.target.checked })}
+                          />
+                          <span>Workshop sounds</span>
+                        </label>
+                        <label className="menu__check">
+                          <input
+                            type="checkbox"
+                            checked={!!settings.quickEnchant}
+                            onChange={(e) => onSettings({ ...settings, quickEnchant: e.target.checked })}
+                          />
+                          <span>
+                            Quick enchant
+                            <small>Buttons only, short animations</small>
+                          </span>
+                        </label>
+                      </div>
+                    )}
+                  </>
                 )}
                 {current?.source === 'preset' && current.overridden && (
                   <button

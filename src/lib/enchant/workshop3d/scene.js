@@ -191,7 +191,7 @@ export class WorkshopScene {
    *           onFail?: () => void, onEvent?: (e: object) => { ok: boolean, reason?: string },
    *           onHover?: (info: object|null) => void, onBook?: () => void, touch?: boolean }} opts
    */
-  constructor(canvas, { templates, reducedMotion = false, fontFamily = 'serif', onFail = () => {}, onEvent = () => ({ ok: false }), onHover = () => {}, onBook = () => {}, onExport = () => {} } = {}) {
+  constructor(canvas, { templates, reducedMotion = false, fontFamily = 'serif', onFail = () => {}, onEvent = () => ({ ok: false }), onHover = () => {}, onBook = () => {}, onExport = () => {}, sound = null, quick = false } = {}) {
     this.canvas = canvas;
     this.templates = templates;
     this.reducedMotion = reducedMotion;
@@ -201,6 +201,9 @@ export class WorkshopScene {
     this.onHoverInfo = onHover;
     this.onBook = onBook;
     this.onExport = onExport;
+    this.sound = sound; // WorkshopSound o null
+    this.quick = quick; // "Quick enchant": solo botones y animaciones cortas
+    this.tempo = quick ? 0.45 : 1;
     this.closedIds = [];
     this.viewX = 0; // desplazamiento lateral de la cámara (móvil)
     this.panX = 0; // lo que el usuario ha deslizado la mesa
@@ -269,6 +272,7 @@ export class WorkshopScene {
     this.buildRitual();
     this.buildClosing();
     this.interaction.background = (e, p) => this.backgroundGesture(e, p);
+    this.interaction.enabled = !quick;
 
     this.onVisibility = () => {
       if (document.hidden) this.stop();
@@ -1018,6 +1022,7 @@ export class WorkshopScene {
     // Pergamino
     if (writing && !this.scroll.visible) {
       this.scroll.visible = true;
+      if (animate) this.sound?.play('scroll', { volume: 0.7 });
       this.scroll.userData.setBurn(0);
       this.scroll.position.copy(onTable(AT.scroll, 0.012));
       this.scroll.rotation.set(0, 0, 0);
@@ -1045,6 +1050,7 @@ export class WorkshopScene {
 
     // Pergamino sobre el objeto al canalizar
     if (s === STATES.CHANNEL && was !== STATES.CHANNEL) {
+      this.sound?.play('scroll', { volume: 0.6, rate: 0.85 });
       const from = this.scroll.position.clone();
       const to = this.heroTop().add(v3(0, 0.08, 0.02));
       this.tween(this.reducedMotion ? 1 : 500, (t) => {
@@ -1074,6 +1080,8 @@ export class WorkshopScene {
     else if (![STATES.DRY, STATES.WET].includes(s) && [STATES.DRY, STATES.WET].includes(was)) this.quillPose('inkwell', !animate);
     else if (s === STATES.IDLE && was === STATES.IDLE) this.quillPose('inkwell', true);
     this.quill.userData.nibMat.emissive?.setHex(s === STATES.WET ? 0x223355 : 0x000000);
+    if (s !== STATES.WET) this.sound?.scratch(false);
+    if (s === STATES.WET && was === STATES.DRY && animate) this.sound?.play('gem', { volume: 0.4, rate: 1.4 }); // la plumilla en la tinta
 
     // Gemas: en su hueco del círculo si están en el borrador; si no, en la bandeja
     const inDraft = new Set((r.draft.minorProperties ?? []).map((m) => m.id));
@@ -1098,7 +1106,10 @@ export class WorkshopScene {
             gem.object.position.lerpVectors(from, home, easeOut(t));
             gem.object.position.y += Math.sin(t * Math.PI) * 0.04;
           });
-          if (slot !== undefined) this.after(380, () => this.fx.burst(home.clone().setY(home.y + 0.02), { count: 14, color: gemColor(gid.slice(4)), speed: 0.12, size: 0.008 }));
+          this.after(380, () => {
+            if (slot !== undefined) this.fx.burst(home.clone().setY(home.y + 0.02), { count: 14, color: gemColor(gid.slice(4)), speed: 0.12, size: 0.008 });
+            this.sound?.play('gem', { volume: slot === undefined ? 0.5 : 0.9, rate: slot === undefined ? 0.85 : 1 });
+          });
         } else gem.object.position.copy(home);
       }
     }
@@ -1108,6 +1119,7 @@ export class WorkshopScene {
       const showCoins = !r.paid;
       if (r.paid && !this.coinsMelted) {
         this.coinsMelted = true;
+        if (animate) this.sound?.play('coins');
         if (animate) {
           const from = this.coins.position.clone();
           this.melting = true;
@@ -1162,6 +1174,7 @@ export class WorkshopScene {
     }, () => {
       this.fx.burst(v3(AT.stand[0], top + 0.01, AT.stand[1]), { count: 46, speed: 0.4, up: 0.35 });
       this.shake = 0.18;
+      this.sound?.play('place');
     });
   }
 
@@ -1183,7 +1196,9 @@ export class WorkshopScene {
     this.magic.intensity = 2.6;
     const center = this.heroTop();
     const fast = this.reducedMotion;
-    this.tween(fast ? 1 : 1000, (t) => this.scroll.userData.setBurn(t), () => {
+    const k = this.tempo;
+    this.sound?.chord();
+    this.tween(fast ? 1 : 1000 * k, (t) => this.scroll.userData.setBurn(t), () => {
       this.scroll.visible = false;
       this.scroll.userData.setBurn(0);
       this.scrollSig = null;
@@ -1194,13 +1209,13 @@ export class WorkshopScene {
     const from = hero.position.clone();
     const peak = from.clone().add(v3(0, 0.22, 0));
     const shelf = this.shelfSlot('high', Math.min(this.data.projects.length, SHELF_SLOTS - 1), Math.max(this.data.projects.length + 1, 1));
-    this.tween(fast ? 1 : 1100, (t) => {
+    this.tween(fast ? 1 : 1100 * k, (t) => {
       hero.position.lerpVectors(from, peak, easeOut(t));
       hero.rotation.y += 0.03;
       ring.uGlow.value = 1 - t * 0.6;
     }, () => {
       const p0 = hero.position.clone();
-      this.tween(fast ? 1 : 800, (t) => {
+      this.tween(fast ? 1 : 800 * k, (t) => {
         const e = easeInOut(t);
         hero.position.lerpVectors(p0, shelf, e);
         hero.position.y += Math.sin(e * Math.PI) * 0.12;
@@ -1396,10 +1411,11 @@ export class WorkshopScene {
     this.fx.swirl(center.clone().setY(center.y - 0.04), { count: 80, radius: 0.22 });
     this.fx.burst(center, { count: 50, speed: 0.35, up: 0.4 });
     this.shake = 0.12;
+    this.sound?.chord();
     const fast = this.reducedMotion;
     const from = hero?.position.clone();
     const to = from?.clone().add(v3(0, 0.1, 0));
-    this.tween(fast ? 1 : 1200, (t) => {
+    this.tween(fast ? 1 : 1200 * this.tempo, (t) => {
       if (hero) {
         hero.position.lerpVectors(from, to, easeOut(t));
         if (!fast) hero.rotation.y += 0.02 * (1 - t);
@@ -1422,16 +1438,17 @@ export class WorkshopScene {
     const from = seal.position.clone();
     const target = this.heroTop().add(v3(0, 0.05, 0));
     const fast = this.reducedMotion;
-    this.tween(fast ? 1 : 420, (t) => {
+    this.tween(fast ? 1 : 420 * this.tempo, (t) => {
       seal.position.lerpVectors(from, target, easeInOut(t));
       seal.position.y += Math.sin(t * Math.PI) * 0.12;
     }, () => {
       this.fx.burst(target, { count: 40, color: '#e0566c', speed: 0.3, size: 0.01 });
       this.fx.burst(target, { count: 30, speed: 0.25, size: 0.009 });
       this.shake = 0.15;
+      this.sound?.play('stamp');
       const hero = this.hero;
       const h0 = hero?.scale.x ?? 1;
-      this.tween(fast ? 1 : 380, (t) => {
+      this.tween(fast ? 1 : 380 * this.tempo, (t) => {
         const k = Math.max(0.001, 1 - easeInOut(t));
         seal.scale.setScalar(k);
         hero?.scale.setScalar(h0 * k);
@@ -1480,6 +1497,7 @@ export class WorkshopScene {
       this.hourglass.position.y = y0;
       setSand(this.hourglass, 0);
       this.turning = false;
+      this.sound?.play('place', { volume: 0.45, rate: 1.25 });
     });
   }
 
@@ -1553,6 +1571,7 @@ export class WorkshopScene {
 
   /** Mientras se mantiene pulsado: escribe hasta `p` y la punta de la pluma sigue el texto. */
   writeTo(p, pressed) {
+    this.sound?.scratch(pressed && this.ritual.state === STATES.WET && p < 1);
     if (this.ritual.state !== STATES.WET) return;
     this.written = Math.max(this.written ?? 0, p);
     const tip = this.scroll.userData.setProgress(this.written);
@@ -1563,6 +1582,7 @@ export class WorkshopScene {
   }
 
   finishWriting() {
+    this.sound?.scratch(false);
     if (this.ritual.state !== STATES.WET) return;
     this.written = 1;
     this.scroll.userData.setProgress(1);

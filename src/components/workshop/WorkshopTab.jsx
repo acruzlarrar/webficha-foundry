@@ -11,7 +11,7 @@ import { isActive } from '../../lib/enchant/projects.js';
 import { TOOL } from '../../lib/enchant/rules.js';
 import { enchanterTool, purseInGold, formatGold } from '../../lib/enchant/items.js';
 
-import { supports3D } from '../../lib/tarot/timing.js';
+import { hasWebGL } from '../../lib/tarot/timing.js';
 import { CREATED } from '../../lib/enchant/ritual.js';
 
 // El taller en 3D (escena, modelos y Three.js) solo se descarga al abrirlo.
@@ -31,7 +31,7 @@ const prefersReducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-m
  * `workshop` = { store, characterId, actorJson }.
  */
 export default function WorkshopTab({ sheet, workshop }) {
-  const { store, characterId, actorJson } = workshop;
+  const { store, characterId, actorJson, prefs = {} } = workshop;
   const [projects, setProjects] = useState(null);
   const [formulas, setFormulas] = useState([]);
   const [view, setView] = useState('projects');
@@ -42,8 +42,10 @@ export default function WorkshopTab({ sheet, workshop }) {
 
   const flash = (text, kind = 'info') => setMessage({ text, kind, at: Date.now() });
 
-  // Taller en 3D a pantalla completa (solo con WebGL y sin "reducir movimiento"; si falla, se queda el 2D)
-  const [can3d, setCan3d] = useState(() => supports3D(true));
+  // Taller en 3D a pantalla completa: con WebGL y el ajuste "3D workshop" (con "reducir movimiento" también,
+  // sin partículas ni cámara en movimiento). Si falla, se queda el 2D.
+  const [failed3d, setFailed3d] = useState(false);
+  const can3d = prefs.enabled3d !== false && !failed3d && hasWebGL();
   const [open3d, setOpen3d] = useState(false);
   const open3dRef = useRef(null);
   const close3d = useCallback(() => {
@@ -52,7 +54,7 @@ export default function WorkshopTab({ sheet, workshop }) {
   }, []);
   const fail3d = useCallback(() => {
     setOpen3d(false);
-    setCan3d(false);
+    setFailed3d(true);
     flash("The 3D workshop couldn't start on this device. The workshop below works the same.", 'error');
   }, []);
 
@@ -234,7 +236,7 @@ export default function WorkshopTab({ sheet, workshop }) {
           }
         >
           <WorkshopPanel
-            ctx={{ sheet, actorJson, characterId, projects: projects ?? [], formulas, knownSpells, purse, run: runRitual }}
+            ctx={{ sheet, actorJson, characterId, projects: projects ?? [], formulas, knownSpells, purse, run: runRitual, sounds: !!prefs.sounds, quick: !!prefs.quick }}
             onClose={close3d}
             onFail={fail3d}
           />

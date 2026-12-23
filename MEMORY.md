@@ -62,6 +62,12 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `90d0c6d` | Temas 1: registro, tema guardado con la ficha (migración 005), selector y capas de efectos |
 | `b1b476f` | Temas 2: adornos y fondos animados de cada tema, y Regal portado como tema |
 | `c9654ab` | Temas 3: dados con el color del tema o uno propio |
+| `365e5a3` | Taller 3D, fase 0: mesa, velas, ventana y soporte; panel a pantalla completa; modelos CC0 comprimidos |
+| `7a15d9f` | Taller 3D: máquina de estados del ritual (`ritual.js`) con tests |
+| `063a20b` | Tema Grave: polilla de la muerte en vez de la calavera |
+| `4af4204` | Taller 3D: ritual de inicio con gestos |
+| `010fc3d` | Taller 3D: ritual de cierre, reloj de arena y móvil |
+| (siguiente) | Taller 3D: sonidos, Quick enchant, ajustes y créditos |
 
 ## Decisiones y por qué
 
@@ -219,6 +225,40 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
   - el Illusionist de 2024 no tiene descuento: su *Illusion Savant* da conjuros gratis. Esto se comprobó en un wiki de fans, no en una fuente oficial.
 - **Lista de pendientes de copiar:** se guarda en `localStorage` por ficha. Es una comodidad del dispositivo, como se propuso en el plan.
 
+### Taller en 3D (2026-12-23)
+- **Qué es:** el prompt `PROMPT-taller-3d-vista-dm.md` (ignorado por git) tiene dos partes; esta es la A. La B, la vista del DM, está pendiente.
+  - La A es una mesa de encantador en 3D, a pantalla completa como la baraja: se abre con *Enter the workshop* en la pestaña.
+  - El encantamiento se hace con los objetos de la mesa, y los botones quedan como alternativa.
+- **Separación:** [ritual.js](src/lib/enchant/ritual.js) es una máquina de estados pura y con tests: `step(ritual, evento, ctx)` devuelve `{ ritual, actions, rejected }`.
+  - La escena ([scene.js](src/lib/enchant/workshop3d/scene.js)) solo sigue el estado y avisa de los gestos. Si un evento se rechaza, el objeto vuelve a su sitio.
+  - Las acciones de datos (`createProject`, `updateProject`, `applyTimeskip`) las ejecuta `runRitual` de la pestaña, con el mismo store. Las de interfaz (diálogos, `markClosed`) las hace [Workshop3D.jsx](src/components/workshop3d/Workshop3D.jsx).
+  - No se cambió ninguna regla.
+- **Gestos ([interaction.js](src/lib/enchant/workshop3d/interaction.js)):**
+  - arrastrar con imán hacia las zonas, mantener pulsado y gesto sobre la mesa vacía (trazar la runa; en el móvil, deslizar la mesa);
+  - en táctil se toca para coger y se toca para soltar;
+  - **la zona se decide por el punto de la mesa bajo el puntero**, no por la posición del objeto levantado (que en planta queda unos 15 cm más cerca de la cámara);
+  - las cosas finas o pequeñas (pluma, gemas, anillos de la estantería) llevan un volumen invisible para cogerlas.
+- **Proyectos cerrados:** `localStorage` `fichas:enchant:closed:<characterId>`, solo interfaz. Lo terminado y sin cerrar tiembla en la estantería cada 3,6 s y la ayuda lo anuncia con botón.
+- **Rendimiento (el usuario dijo que "chupa muchísimo PC"):**
+  - se dibuja solo cuando algo cambia: las velas parpadean durante la interacción y 8 s después, y luego 0 fotogramas;
+  - hasta 60 fps si algo se mueve y 30 si solo parpadean;
+  - sombras recalculadas solo si algo se mueve;
+  - tope de 3 MP en el lienzo;
+  - temporizadores para el temblor y la guía de la runa, en vez de un bucle continuo;
+  - con `?fps` sale el contador. No se pudieron medir fps reales: el navegador de pruebas no tiene GPU.
+- **Móvil en vertical:** no cabe la mesa, así que la cámara va a la zona del paso. En los componentes va primero a la bandeja, luego al oro y luego al soporte.
+- **Ajustes de dispositivo:**
+  - `workshop3d` (activado);
+  - `workshopSounds` (apagado);
+  - `quickEnchant` (apagado): solo botones, un "Enchant it" que encadena los pasos y animaciones al 45 %.
+  - Con "reducir movimiento" se abre el 3D sin partículas, cámara ni parpadeo.
+- **Recursos (todos CC0):**
+  - **Modelos:** Quaternius (MegaKit gratis y Ultimate RPG Items, este en OBJ convertido con `obj2gltf`) y KayKit Adventurers (bastón, varita, ballesta y escudo). Están en `assets-src/` (ignorado por git); `npm run models` los comprime (meshopt y WebP, 1 MB).
+  - **Sonidos:** 6 del *RPG Audio* de Kenney en `public/audio/workshop/` (96 KB); la pluma y el acorde, con Web Audio.
+  - **Fuente del pergamino:** Zatanna Misdirection (Solbera).
+  - Lo demás es geometría y shaders propios.
+- **Comprobado con puppeteer (swiftshader), con ratón real:** inicio completo a 1440 y 390; cierre completo (reloj → días → bajar → runa → sello → export, y Escape solo cierra el diálogo); Quick enchant con "reducir movimiento" y sonidos; captura con Arcane.
+
 ### Temas por ficha (2026-12-23)
 - **Detrás de un interruptor, apagado por defecto.** El usuario aprobó el plan con "que sea un toggle que no sea el default". El ajuste `skins` (*Character themes*) es de cada dispositivo; si está apagado, todo se ve clásico aunque la ficha tenga tema.
 - **Sin nombres de personaje.** Los temas se llaman por su estética (arcane, twin, forge, seasons, hearth, grave, regal) y cada jugador elige el suyo. El reparto pensado para el grupo está en `PROMPT-temas-personaje.md` (ignorado por git) y **no se escribe en el repo**.
@@ -231,6 +271,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - **Fondo de biblioteca:** cada tema lo mantiene (classic, regal), lo tiñe (arcane, twin, grave) o lo sustituye (forge, seasons, hearth).
 - **Regal** es el estilo de la rama `estilo-high-fantasy`, convertido en tema: [src/themes/regal.css](src/themes/regal.css), limitado a `[data-skin='regal']`. La rama sigue existiendo.
 - **Dados:** `diceColorFor` usa el color propio o el del tema, y `readableDice` lo oscurece hasta contraste 3 con los números blancos. Las salvaciones de muerte usan un tono más oscuro.
+- **Grave:** la calavera de la cabecera quedaba "muy cutre" (dicho por el usuario) y se cambió por una polilla de la muerte en línea fina, con la calavera pequeña en el lomo.
 - **Fallo cazado:** el selector llamaba a `onPreview(null)` en la limpieza de un efecto que dependía de funciones del padre, así que cada vista previa se borraba al volver a pintar. Ahora usa una ref; hay un test.
 - **Comprobado:** contraste AA en todos los temas (test); capturas a 320, 390, 1440 y 2560 px en claro y oscuro, sin scroll horizontal; con los temas apagados no hay `data-skin`; con "reducir movimiento" no hay capas de efectos.
 
@@ -275,6 +316,8 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 ```
 
 ## Pendiente o por decidir
+
+- **Taller 3D:** falta que el usuario lo pruebe con GPU de verdad (fluidez, `?fps`) y en un móvil real. Después viene la **Parte B (vista del DM)**: hay que presentar su plan antes de programar.
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
 - **Taller:** migración 004 y permiso 'enchanting' **aplicados el 2026-12-23**. El primer intento no se aplicó entero y hubo que repetirlo. Comprobado desde fuera: las tablas dan 401/42501, las RPC con código falso dan `invalid_access` y las funciones privadas no están expuestas. Falta que el usuario lo pruebe en la web con el perfil del mago.

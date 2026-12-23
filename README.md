@@ -147,6 +147,33 @@ En un proyecto terminado, **Export to Foundry** genera el objeto a partir de la 
 
 Para importarlo en Foundry: crea un objeto cualquiera en la barra lateral *Items*, clic derecho → **Import Data**, elige el archivo y arrastra el objeto a la ficha.
 
+### El taller en 3D
+
+En la pestaña **Workshop**, **Enter the workshop** abre una mesa de encantador a pantalla completa. Los proyectos se crean con las manos, con las mismas reglas y los mismos datos que la pestaña:
+
+- **Empezar un proyecto:**
+  - se arrastra un objeto de la estantería (o de la página del libro) al soporte;
+  - se escribe el efecto, o se abre una fórmula del libro;
+  - se moja la pluma en el tintero y se mantiene pulsado sobre el pergamino para escribir (doble clic lo termina);
+  - las propiedades menores son gemas que van al círculo de tiza, y el oro se echa en el cuenco;
+  - se pone el pergamino sobre el objeto y se mantiene pulsado para canalizar.
+- **El tiempo:** al girar el reloj de arena se reparten los días. La vela se consume, la luz pasa por la noche y los anillos de la estantería avanzan.
+- **Terminar:** lo terminado tiembla en la estantería de arriba. Se baja al soporte, se traza la runa de 4 nodos (o se mantiene pulsado) y el sello del ojo lo deja listo para **Export to Foundry**. Lo ya sellado se exporta otra vez con un clic.
+- **Sin gestos:** la línea de abajo dice qué toca y tiene un botón que hace ese paso. El libro también permite elegir el objeto, la fórmula y los componentes.
+- **En el móvil:** se toca para coger y se toca para soltar. La cámara va a la parte de la mesa del paso, y la mesa se desliza con el dedo.
+
+Ajustes de este dispositivo (Settings):
+
+- **3D workshop:** activado. Sin WebGL, o si falla, se queda la pestaña normal.
+- **Workshop sounds:** apagado.
+- **Quick enchant:** apagado. Activado, solo se usan los botones, un único "Enchant it" y animaciones cortas.
+
+Con "reducir movimiento" no hay partículas, la cámara no se mueve y las velas no parpadean.
+
+La lógica está en [`src/lib/enchant/ritual.js`](src/lib/enchant/ritual.js), una máquina de estados con tests. La escena solo la sigue y avisa de los gestos. En reposo no dibuja nada: las velas dejan de parpadear unos segundos después de la última interacción. Con `?fps` en la dirección se ve un contador de rendimiento.
+
+**Modelos:** los packs originales van en `assets-src/models/` (no se suben). `npm run models` pasa a `public/models/` solo los modelos que se usan, comprimidos (meshopt y texturas WebP).
+
 ## Grimorio
 
 En **todas las fichas con conjuros** aparece la pestaña **Spellbook**, justo después de *Spells*:
@@ -292,4 +319,12 @@ Las tipografías son las réplicas libres de las fuentes de D&D 5e hechas por **
 | Scaly Sans | Interfaz y números |
 | Bookinsanity | Descripciones y biografía |
 | Solbera Imitation | Letra capital |
-| Zatanna Misdirection | Texto manuscrito de las sticky notes |
+| Zatanna Misdirection | Texto manuscrito de las sticky notes y del pergamino del taller 3D |
+
+## Modelos 3D y sonidos
+
+Todo con licencia **CC0** (dominio público). No exige atribución, pero la damos igualmente:
+
+- **Modelos 3D del taller:** [Quaternius](https://quaternius.com), con el *Fantasy Props MegaKit* (versión gratis) y el *Ultimate RPG Items Pack*. El bastón, la varita, la ballesta y el escudo redondo son del *KayKit Adventurers* de [Kay Lousberg](https://kaylousberg.com).
+- **Sonidos del taller:** pack *RPG Audio* de [Kenney](https://kenney.nl): `bookFlip2`, `bookOpen`, `bookPlace2`, `metalClick`, `handleCoins` y `dropLeather`, en `public/audio/workshop/`. El rasgueo de la pluma y el acorde al sellar se generan con Web Audio.
+- **Lo demás** (pluma, tintero, reloj de arena, cuenco, bandeja, círculo de tiza, runas, sello de lacre, partículas) está hecho con geometría y shaders propios.
