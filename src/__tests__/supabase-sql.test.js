@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const schema = fs.readFileSync('supabase/schema.sql', 'utf8');
 const migration = fs.readFileSync('supabase/migrations/002_private_access.sql', 'utf8');
 const tarot = fs.readFileSync('supabase/migrations/003_tarot.sql', 'utf8');
+const enchanting = fs.readFileSync('supabase/migrations/004_enchanting.sql', 'utf8');
 const example = fs.readFileSync('supabase/setup-secrets.example.sql', 'utf8');
 
 const functionsBlock = (sql) => sql.slice(sql.indexOf('-- >>> funciones de acceso'), sql.indexOf('-- <<< funciones de acceso'));
@@ -46,7 +47,7 @@ describe('SQL de Supabase', () => {
   });
 
   it('en el repo no hay ni perfiles reales ni código del grupo', () => {
-    for (const sql of [schema, migration, tarot, example]) expect(sql).not.toMatch(/hilda|braum|vanya|astor|myrrith|rynnara/i);
+    for (const sql of [schema, migration, tarot, enchanting, example]) expect(sql).not.toMatch(/hilda|braum|vanya|astor|myrrith|rynnara/i);
     expect(example).toMatch(/CAMBIA-ESTO/);
     expect(fs.readFileSync('.gitignore', 'utf8')).toMatch(/^supabase\/setup-secrets\.sql$/m);
   });
@@ -87,5 +88,47 @@ describe('SQL de la baraja (003)', () => {
     expect(tarot).toMatch(/revoke all on function private\.check_reading_owner\(text, uuid\) from public, anon, authenticated/);
     expect(tarot).not.toMatch(/drop table/i);
     expect(example).toMatch(/-- insert into private\.profile_features \(profile, feature\) values \('perfil', 'tarot'\)/);
+  });
+});
+
+describe('SQL del taller (004)', () => {
+  const workshopBlock = (sql) => sql.slice(sql.indexOf('-- >>> funciones del taller'), sql.indexOf('-- <<< funciones del taller'));
+  const defs = workshopBlock(enchanting).split('create or replace function').slice(1);
+
+  it('schema.sql y la migración 004 tienen las mismas funciones del taller', () => {
+    expect(workshopBlock(schema).length).toBeGreaterThan(2000);
+    expect(workshopBlock(schema)).toBe(workshopBlock(enchanting));
+  });
+
+  it('las tablas del taller quedan cerradas en los dos archivos', () => {
+    for (const sql of [schema, enchanting]) {
+      expect(sql).toMatch(/alter table public\.enchant_projects enable row level security/);
+      expect(sql).toMatch(/alter table public\.enchant_formulas enable row level security/);
+      expect(sql).toMatch(/revoke all on public\.enchant_projects, public\.enchant_formulas from public, anon, authenticated/);
+      expect(sql).not.toMatch(/create policy[^;]*enchant_/i);
+      expect(sql).not.toMatch(/grant [^;]*on (table )?public\.enchant_/i);
+    }
+  });
+
+  it('cada función comprueba acceso, permiso enchanting y propiedad', () => {
+    expect(defs.length).toBe(11);
+    for (const def of defs) {
+      expect(def).toMatch(/security definer\s+set search_path = ''/);
+      if (!def.trim().startsWith('public.')) continue;
+      expect(def).toMatch(/perform private\.check_access\(p_profile, p_code\)/);
+      expect(def).toMatch(/perform private\.check_feature\(p_profile, 'enchanting'\)/);
+      const head = def.split('returns')[0];
+      if (/project.*p_id uuid/s.test(def.split('\n')[0] + head) && /enchant_project/.test(head)) expect(def).toMatch(/check_project_owner\(p_profile, p_id\)/);
+      if (/enchant_formula/.test(head) && /p_id uuid/.test(head)) expect(def).toMatch(/check_formula_owner\(p_profile, p_id\)/);
+    }
+    // El salto de tiempo comprueba cada proyecto del reparto, y la ficha enlazada tiene que ser del perfil.
+    expect(workshopBlock(enchanting)).toMatch(/apply_timeskip[\s\S]*check_project_owner\(p_profile, v_id\)/);
+    expect(workshopBlock(enchanting)).toMatch(/create_enchant_project[\s\S]*check_owner\(p_profile, v_character\)/);
+  });
+
+  it('la migración no borra datos y la plantilla trae la línea del permiso', () => {
+    expect(enchanting).not.toMatch(/drop table/i);
+    expect(enchanting).toMatch(/references public\.characters \(id\) on delete set null/);
+    expect(example).toMatch(/-- insert into private\.profile_features \(profile, feature\) values \('perfil', 'enchanting'\)/);
   });
 });

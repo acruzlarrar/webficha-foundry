@@ -186,6 +186,19 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     </span>
                   </label>
                 )}
+                {showTarotToggle && (
+                  <label className="menu__check">
+                    <input
+                      type="checkbox"
+                      checked={!!settings.enchanting}
+                      onChange={(e) => onSettings({ ...settings, enchanting: e.target.checked })}
+                    />
+                    <span>
+                      Enchanting workshop
+                      <small>Enchantment projects and formulas, saved in this browser</small>
+                    </span>
+                  </label>
+                )}
                 {showCards3dToggle && (
                   <label className="menu__check">
                     <input

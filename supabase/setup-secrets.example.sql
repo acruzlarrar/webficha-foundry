@@ -19,6 +19,9 @@ insert into private.profiles (id) values ('perfil1'), ('perfil2') on conflict do
 -- insert into private.profile_features (profile, feature) values ('perfil', 'tarot') on conflict do nothing;
 -- Quitarlo: delete from private.profile_features where profile = 'perfil' and feature = 'tarot';
 
+-- Taller de encantamiento (migración 004): da el permiso 'enchanting' a cada perfil que deba tenerlo.
+-- insert into private.profile_features (profile, feature) values ('perfil', 'enchanting') on conflict do nothing;
+
 -- Renombrar un perfil (sus fichas le siguen solas):
 --   update private.profiles set id = 'nuevo' where id = 'viejo';
 -- Quitar un perfil sin fichas:

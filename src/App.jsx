@@ -13,6 +13,7 @@ import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
 import { cloudReadings, localReadings } from './lib/tarot/history.js';
+import { cloudWorkshop, localWorkshop } from './lib/enchant/store.js';
 import { interpretAvailable, streamInterpretation } from './lib/tarot/interpret.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 import DeckLauncher from './components/tarot/DeckLauncher.jsx';
@@ -175,6 +176,18 @@ export default function App() {
         }),
     };
   }, [interpretReady, cloud, profile, lockOut]);
+
+  // El taller: con Supabase, solo con el permiso 'enchanting'; sin Supabase, con el interruptor de ajustes.
+  const hasEnchanting = supabase ? features.includes('enchanting') : !!settings.enchanting;
+
+  const workshopStore = useMemo(() => {
+    if (!hasEnchanting) return null;
+    if (!cloud) return localWorkshop(storage);
+    return cloudWorkshop(cloudApi, profile, (e) => {
+      if (lockOut(e)) return;
+      if (cloudApi.isFeatureError(e)) setFeatures((list) => list.filter((f) => f !== 'enchanting'));
+    });
+  }, [hasEnchanting, cloud, profile, lockOut]);
 
   const tarotStore = useMemo(() => {
     if (!hasTarot) return null;

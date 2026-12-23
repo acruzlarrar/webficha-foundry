@@ -161,3 +161,103 @@ export async function updateReadingOutcome(auth, id, outcome) {
 export async function deleteReading(auth, id) {
   await call('delete_reading', auth, { p_id: id });
 }
+
+// ---------- Taller de encantamiento ----------
+
+const toProject = (row) => ({
+  id: row.id,
+  characterId: row.character_id,
+  name: row.name,
+  baseItem: row.base_item,
+  category: row.category,
+  rarity: row.rarity,
+  consumable: row.consumable,
+  helpers: row.helpers,
+  minorProperties: row.minor_properties ?? [],
+  effect: row.effect ?? '',
+  requiredSpell: row.required_spell ?? '',
+  attunement: !!row.attunement,
+  daysTotal: row.days_total,
+  daysDone: row.days_done,
+  goldTotal: row.gold_total,
+  goldPaid: row.gold_paid,
+  status: row.status,
+  notes: row.notes ?? '',
+  createdAt: row.created_at ? Date.parse(row.created_at) : null,
+  updatedAt: row.updated_at ? Date.parse(row.updated_at) : null,
+  finishedAt: row.finished_at ? Date.parse(row.finished_at) : null,
+});
+
+const PROJECT_COLUMNS = {
+  characterId: 'character_id',
+  name: 'name',
+  baseItem: 'base_item',
+  category: 'category',
+  rarity: 'rarity',
+  consumable: 'consumable',
+  helpers: 'helpers',
+  minorProperties: 'minor_properties',
+  effect: 'effect',
+  requiredSpell: 'required_spell',
+  attunement: 'attunement',
+  daysTotal: 'days_total',
+  daysDone: 'days_done',
+  goldTotal: 'gold_total',
+  goldPaid: 'gold_paid',
+  status: 'status',
+  notes: 'notes',
+};
+
+/** Solo los campos presentes, con los nombres de la base de datos. */
+const projectPatch = (p) =>
+  Object.fromEntries(Object.entries(PROJECT_COLUMNS).filter(([k]) => k in p).map(([k, col]) => [col, p[k] ?? null]));
+
+const toFormula = (row) => ({
+  id: row.id,
+  kind: row.kind,
+  name: row.name,
+  rarity: row.rarity,
+  description: row.description ?? '',
+  source: row.source ?? '',
+  createdAt: row.created_at ? Date.parse(row.created_at) : null,
+});
+
+const formulaPatch = (f) =>
+  Object.fromEntries(['kind', 'name', 'rarity', 'description', 'source'].filter((k) => k in f).map((k) => [k, f[k] ?? null]));
+
+export async function listEnchantProjects(auth) {
+  return ((await call('list_enchant_projects', auth)) ?? []).map(toProject);
+}
+
+export async function createEnchantProject(auth, project) {
+  return toProject(await call('create_enchant_project', auth, { p_project: projectPatch(project) }));
+}
+
+export async function updateEnchantProject(auth, id, patch) {
+  return toProject(await call('update_enchant_project', auth, { p_id: id, p_patch: projectPatch(patch) }));
+}
+
+export async function deleteEnchantProject(auth, id) {
+  await call('delete_enchant_project', auth, { p_id: id });
+}
+
+/** Guarda un reparto de días ({ id: días }) de una vez y devuelve todos los proyectos actualizados. */
+export async function applyTimeskipRemote(auth, allocation) {
+  return ((await call('apply_timeskip', auth, { p_allocation: allocation })) ?? []).map(toProject);
+}
+
+export async function listEnchantFormulas(auth) {
+  return ((await call('list_enchant_formulas', auth)) ?? []).map(toFormula);
+}
+
+export async function createEnchantFormula(auth, formula) {
+  return toFormula(await call('create_enchant_formula', auth, { p_formula: formulaPatch(formula) }));
+}
+
+export async function updateEnchantFormula(auth, id, patch) {
+  return toFormula(await call('update_enchant_formula', auth, { p_id: id, p_patch: formulaPatch(patch) }));
+}
+
+export async function deleteEnchantFormula(auth, id) {
+  await call('delete_enchant_formula', auth, { p_id: id });
+}

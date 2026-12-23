@@ -161,3 +161,65 @@ describe('baraja en la nube', () => {
     await expect(cloud.myFeatures(auth)).rejects.toThrow(/too many interpretations/);
   });
 });
+
+describe('taller en la nube', () => {
+  const projectRow = {
+    id: 'p1',
+    character_id: 'row-1',
+    name: 'Ring of Quiet Steps',
+    base_item: { name: 'Silver Ring' },
+    category: 'ring',
+    rarity: 'uncommon',
+    consumable: false,
+    helpers: 1,
+    minor_properties: ['hums'],
+    effect: 'Your steps make no sound.',
+    required_spell: '',
+    attunement: true,
+    days_total: 6,
+    days_done: 2,
+    gold_total: 225,
+    gold_paid: 100,
+    status: 'in_progress',
+    notes: '',
+    created_at: '2026-12-20T10:00:00Z',
+    updated_at: '2026-12-21T10:00:00Z',
+    finished_at: null,
+  };
+
+  it('crea un proyecto con los nombres de columna de la base de datos', async () => {
+    rpc.mockResolvedValue({ data: projectRow, error: null });
+    const saved = await cloud.createEnchantProject(auth, {
+      characterId: 'row-1',
+      name: 'Ring of Quiet Steps',
+      baseItem: { name: 'Silver Ring' },
+      category: 'ring',
+      rarity: 'uncommon',
+      helpers: 1,
+      minorProperties: ['hums'],
+      daysTotal: 6,
+      goldTotal: 225,
+    });
+    expect(rpc.mock.lastCall[0]).toBe('create_enchant_project');
+    expect(rpc.mock.lastCall[1].p_project).toMatchObject({ character_id: 'row-1', base_item: { name: 'Silver Ring' }, minor_properties: ['hums'], days_total: 6, gold_total: 225 });
+    expect(saved).toMatchObject({ id: 'p1', characterId: 'row-1', daysDone: 2, goldPaid: 100, attunement: true, minorProperties: ['hums'] });
+  });
+
+  it('update solo manda lo que cambia y el salto de tiempo va de una vez', async () => {
+    rpc.mockResolvedValue({ data: projectRow, error: null });
+    await cloud.updateEnchantProject(auth, 'p1', { goldPaid: 150 });
+    expect(rpc.mock.lastCall[1]).toMatchObject({ p_id: 'p1', p_patch: { gold_paid: 150 } });
+    expect(Object.keys(rpc.mock.lastCall[1].p_patch)).toEqual(['gold_paid']);
+    rpc.mockResolvedValue({ data: [projectRow], error: null });
+    const list = await cloud.applyTimeskipRemote(auth, { p1: 3 });
+    expect(rpc).toHaveBeenLastCalledWith('apply_timeskip', { p_profile: 'braum', p_code: 'moss lantern', p_allocation: { p1: 3 } });
+    expect(list[0].id).toBe('p1');
+  });
+
+  it('las fórmulas del libro', async () => {
+    rpc.mockResolvedValue({ data: { id: 'f1', kind: 'quirk', name: 'Hums softly', rarity: null, description: '', source: 'DM' }, error: null });
+    const f = await cloud.createEnchantFormula(auth, { kind: 'quirk', name: 'Hums softly', source: 'DM' });
+    expect(rpc.mock.lastCall[1].p_formula).toEqual({ kind: 'quirk', name: 'Hums softly', source: 'DM' });
+    expect(f).toMatchObject({ id: 'f1', kind: 'quirk' });
+  });
+});

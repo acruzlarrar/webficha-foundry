@@ -22,7 +22,7 @@ function write(key, value) {
 export const storage = {
   library: () => read('library', {}),
   saveLibrary: (lib) => write('library', lib),
-  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, tarot: false, cards3d: true, ...read('settings', {}) }),
+  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, tarot: false, cards3d: true, enchanting: false, ...read('settings', {}) }),
   saveSettings: (s) => write('settings', s),
   toggles: (id) => read(`toggles:${id}`, []),
   saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),
@@ -45,6 +45,9 @@ export const storage = {
   // Historial de la baraja en el modo solo navegador.
   readings: () => read('tarot:readings', []),
   saveReadings: (list) => write('tarot:readings', list),
+  // Taller de encantamiento en el modo solo navegador: { projects, formulas }.
+  workshop: () => read('enchant:workshop', { projects: [], formulas: [] }),
+  saveWorkshop: (data) => write('enchant:workshop', data),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };
