@@ -67,7 +67,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `063a20b` | Tema Grave: polilla de la muerte en vez de la calavera |
 | `4af4204` | Taller 3D: ritual de inicio con gestos |
 | `010fc3d` | Taller 3D: ritual de cierre, reloj de arena y móvil |
-| (siguiente) | Taller 3D: sonidos, Quick enchant, ajustes y créditos |
+| `29a90fe` | Taller 3D: sonidos, Quick enchant, ajustes y créditos |
 
 ## Decisiones y por qué
 
