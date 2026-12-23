@@ -1,1 +1,123 @@
-/* Tema "hearth": adornos y efectos propios (los colores salen de src/lib/app/themes.js). Solo se descarga si alguien elige este tema. */
+/*
+ * Tema "Hearth": hogar y cocina. Madera cálida, crema, salvia y espigas de trigo, y un fuego que respira
+ * al fondo de la pantalla. Sustituye el fondo de biblioteca. Todo es SVG o CSS propio.
+ * Solo se descarga si alguien elige este tema.
+ */
+:root[data-skin='hearth'] {
+  --hh-wood: #8a5a33;
+  --hh-wheat: #d3a64a;
+  --hh-sage: #7f9a74;
+  --hh-ember: #e07a3a;
+  --hh-sprig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 120' fill='%23d3a64a' stroke='%23a37a2a' stroke-width='.8'%3E%3Cpath d='M30 118V20' fill='none' stroke-width='1.4'/%3E%3Cg%3E%3Cellipse cx='30' cy='14' rx='4' ry='9'/%3E%3Cellipse cx='23' cy='30' rx='4' ry='9' transform='rotate(-28 23 30)'/%3E%3Cellipse cx='37' cy='30' rx='4' ry='9' transform='rotate(28 37 30)'/%3E%3Cellipse cx='23' cy='48' rx='4' ry='9' transform='rotate(-28 23 48)'/%3E%3Cellipse cx='37' cy='48' rx='4' ry='9' transform='rotate(28 37 48)'/%3E%3Cellipse cx='23' cy='66' rx='4' ry='9' transform='rotate(-28 23 66)'/%3E%3Cellipse cx='37' cy='66' rx='4' ry='9' transform='rotate(28 37 66)'/%3E%3C/g%3E%3Cpath d='M30 90c-10-4-16-12-18-22M30 96c10-4 16-12 18-22' fill='none' stroke='%237f9a74' stroke-width='1.6'/%3E%3C/svg%3E");
+  --hh-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23d3a64a'%3E%3Cpath d='M10 19V6' stroke='%23a37a2a' stroke-width='1.2'/%3E%3Cellipse cx='10' cy='4' rx='1.8' ry='3.5'/%3E%3Cellipse cx='7.4' cy='9' rx='1.6' ry='3.2' transform='rotate(-30 7.4 9)'/%3E%3Cellipse cx='12.6' cy='9' rx='1.6' ry='3.2' transform='rotate(30 12.6 9)'/%3E%3Cellipse cx='7.4' cy='14' rx='1.6' ry='3.2' transform='rotate(-30 7.4 14)'/%3E%3Cellipse cx='12.6' cy='14' rx='1.6' ry='3.2' transform='rotate(30 12.6 14)'/%3E%3C/svg%3E");
+  --hh-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='40'%3E%3Cpath d='M0 8c60 4 120-4 240 2M0 22c80-3 160 5 240-1M0 34c50 2 140-3 240 1' fill='none' stroke='%238a5a33' stroke-opacity='.06' stroke-width='1.2'/%3E%3C/svg%3E");
+}
+
+:root[data-skin='hearth'] body::before {
+  display: none;
+}
+
+/* Vetas de madera muy suaves y un resplandor de lumbre abajo */
+:root[data-skin='hearth'] body {
+  background-image:
+    radial-gradient(70rem 26rem at 50% 112%, color-mix(in srgb, var(--hh-ember) 20%, transparent), transparent 70%),
+    radial-gradient(60rem 40rem at 100% -10%, var(--bg-tint-a), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%),
+    var(--hh-grain);
+}
+
+/* ---------- Cabecera: una espiga de trigo a cada lado, como en un cartel de taberna ---------- */
+:root[data-skin='hearth'] .sheet-header {
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--hh-wood) 30%, var(--line));
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--hh-wood) 6%, transparent), var(--shadow);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--hh-wheat) 14%, transparent), transparent 55%),
+    var(--paper);
+}
+
+:root[data-skin='hearth'] .sheet-header::before,
+:root[data-skin='hearth'] .sheet-header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  bottom: -6px;
+  width: 44px;
+  height: 88px;
+  background: var(--hh-sprig) center bottom / contain no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+:root[data-skin='hearth'] .sheet-header::before {
+  right: 54px;
+  rotate: -14deg;
+}
+
+:root[data-skin='hearth'] .sheet-header::after {
+  right: 14px;
+  rotate: 12deg;
+}
+
+:root[data-skin='hearth'] .portrait__frame {
+  border-color: var(--paper);
+  outline: 3px solid var(--hh-wood);
+  outline-offset: 1px;
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--hh-wheat) 18%, transparent),
+    var(--shadow-lift);
+}
+
+/* ---------- Títulos: espiga y un bordado de punto de cruz ---------- */
+:root[data-skin='hearth'] .section-title {
+  border-bottom: 0;
+  padding-bottom: 6px;
+  background: repeating-linear-gradient(90deg, var(--hh-sage) 0 4px, transparent 4px 6px, var(--hh-wheat) 6px 10px, transparent 10px 12px) left bottom / 100% 2px no-repeat;
+}
+
+:root[data-skin='hearth'] .section-title::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  flex: none;
+  align-self: center;
+  background: var(--hh-mark) center / contain no-repeat;
+}
+
+:root[data-skin='hearth'] .card__title::before,
+:root[data-skin='hearth'] .card__title::after {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--hh-sage) 0 4px, transparent 4px 7px);
+  opacity: 0.6;
+}
+
+/* ---------- Tarjetas: bordes de madera clara y esquinas redondeadas de mesa ---------- */
+:root[data-skin='hearth'] .card {
+  border-color: color-mix(in srgb, var(--hh-wood) 20%, var(--line));
+  border-radius: 16px;
+}
+
+:root[data-skin='hearth'] .tabs__indicator {
+  background: linear-gradient(90deg, var(--hh-sage), var(--hh-wheat));
+}
+
+/* ---------- Fondo animado: la lumbre respira (sin partículas, solo luz) ---------- */
+.skin-ambient--hearth::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -32vh;
+  width: 130vw;
+  height: 60vh;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(224, 122, 58, 0.22), rgba(211, 166, 74, 0.1) 55%, transparent);
+  animation: hh-breathe 6s ease-in-out infinite;
+}
+
+@keyframes hh-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  40% { opacity: 1; transform: scale(1.05); }
+  60% { opacity: 0.8; transform: scale(1.02); }
+}

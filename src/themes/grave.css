@@ -1,1 +1,141 @@
-/* Tema "grave": adornos y efectos propios (los colores salen de src/lib/app/themes.js). Solo se descarga si alguien elige este tema. */
+/*
+ * Tema "Grave": no-muerte y ceniza. Gris ceniza, verde espectral, hueso, grietas en la piedra y una niebla
+ * baja que se arrastra. El fondo de biblioteca se tiñe de verde frío. Todo es SVG o CSS propio.
+ * Solo se descarga si alguien elige este tema.
+ */
+:root[data-skin='grave'] {
+  --gv-spectral: #5fbf96;
+  --gv-bone: #d9d2c0;
+  --gv-ash: #6e7173;
+  --gv-crack: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80' fill='none' stroke='%236e7173' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M80 6 62 14 56 26 42 30 36 44 22 50M56 26l4 10 10 4M42 30l-6-8-10-2M36 44l2 12-6 10'/%3E%3C/svg%3E");
+  --gv-skull: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110' fill='none' stroke='%235fbf96' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M50 6C26 6 12 22 12 44c0 14 6 22 14 28v14c0 4 3 6 6 6h36c3 0 6-2 6-6V72c8-6 14-14 14-28C88 22 74 6 50 6Z'/%3E%3Cpath d='M28 50c0-6 4-10 10-10s10 4 10 10-4 8-10 8-10-2-10-8ZM52 50c0-6 4-10 10-10s10 4 10 10-4 8-10 8-10-2-10-8Z' fill='%235fbf96' fill-opacity='.25'/%3E%3Cpath d='M50 62l-5 9h10Z'/%3E%3Cpath d='M38 92V80M46 92V80M54 92V80M62 92V80'/%3E%3Cpath d='M58 8l-4 12 6 6-4 10'/%3E%3C/svg%3E");
+  --gv-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235fbf96' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M10 2v16M5 7h10'/%3E%3C/svg%3E");
+}
+
+:root[data-skin='grave'] {
+  --bg-art-hue: 95deg;
+  --bg-art-saturate: 0.35;
+  --bg-art-opacity: 0.24;
+}
+
+:root[data-skin='grave'] body {
+  background-image:
+    radial-gradient(70rem 24rem at 50% 110%, color-mix(in srgb, var(--gv-spectral) 10%, transparent), transparent 70%),
+    radial-gradient(60rem 40rem at 100% -10%, var(--bg-tint-a), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%);
+}
+
+/* ---------- Cabecera: lápida. La calavera al fondo y una grieta que la cruza ---------- */
+:root[data-skin='grave'] .sheet-header {
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius) var(--radius) 10px 10px;
+  border-color: color-mix(in srgb, var(--gv-ash) 35%, var(--line));
+  background:
+    radial-gradient(80% 120% at 100% 50%, color-mix(in srgb, var(--gv-spectral) 10%, transparent), transparent 65%),
+    var(--paper);
+}
+
+:root[data-skin='grave'] .sheet-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 14px;
+  top: 50%;
+  width: 110px;
+  aspect-ratio: 100 / 110;
+  translate: 0 -50%;
+  background: var(--gv-skull) center / contain no-repeat;
+  opacity: 0.18;
+  pointer-events: none;
+}
+
+:root[data-skin='grave'] .sheet-header::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: 90px;
+  aspect-ratio: 1;
+  background: var(--gv-crack) right top / contain no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+:root[data-skin='grave'] .portrait__frame {
+  outline-color: var(--gv-spectral);
+  filter: saturate(0.85);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--gv-spectral) 10%, transparent),
+    0 0 24px color-mix(in srgb, var(--gv-spectral) 28%, transparent),
+    var(--shadow-lift);
+}
+
+:root[data-skin='grave'] .sheet-name {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--gv-spectral) 35%, transparent);
+}
+
+/* ---------- Títulos y tarjetas: cruces, líneas de hueso y grietas en algunas esquinas ---------- */
+:root[data-skin='grave'] .section-title {
+  border-bottom: 1px solid color-mix(in srgb, var(--gv-bone) 40%, transparent);
+}
+
+:root[data-skin='grave'] .section-title::before {
+  content: '';
+  width: 11px;
+  height: 13px;
+  flex: none;
+  align-self: center;
+  background: var(--gv-mark) center / contain no-repeat;
+}
+
+:root[data-skin='grave'] .card__title::before,
+:root[data-skin='grave'] .card__title::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gv-spectral) 60%, transparent));
+}
+
+:root[data-skin='grave'] .card__title::after {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gv-spectral) 60%, transparent), transparent);
+}
+
+:root[data-skin='grave'] .card {
+  border-color: color-mix(in srgb, var(--gv-ash) 30%, var(--line));
+}
+
+:root[data-skin='grave'] .card.spotlight:nth-of-type(2n)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 54px;
+  aspect-ratio: 1;
+  background: var(--gv-crack) left bottom / contain no-repeat;
+  transform: scale(-1, -1);
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+:root[data-skin='grave'] .tabs__indicator {
+  background: linear-gradient(90deg, var(--gv-bone), var(--gv-spectral));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--gv-spectral) 50%, transparent);
+}
+
+/* ---------- Fondo animado: niebla baja que se arrastra ---------- */
+.skin-ambient--fog .skin-ambient__p {
+  top: auto;
+  bottom: -14vh;
+  left: calc(var(--x) - 40vw);
+  width: 90vw;
+  height: 34vh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(200, 214, 206, 0.16), rgba(200, 214, 206, 0.06) 60%, transparent);
+  filter: blur(8px);
+  animation: gv-drift calc(var(--t) * 2) ease-in-out var(--d) infinite alternate;
+}
+
+@keyframes gv-drift {
+  0% { transform: translateX(-12vw) scale(1); opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { transform: translateX(14vw) scale(1.12); opacity: 0.7; }
+}

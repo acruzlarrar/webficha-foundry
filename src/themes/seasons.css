@@ -1,1 +1,140 @@
-/* Tema "seasons": adornos y efectos propios (los colores salen de src/lib/app/themes.js). Solo se descarga si alguien elige este tema. */
+/*
+ * Tema "Seasons": los espíritus de las estaciones. Cada estación (data-skin-variant en :root) cambia el
+ * adorno de la cabecera, el símbolo de los títulos y lo que cae del cielo: pétalos, motas de sol, hojas o nieve.
+ * Sustituye el fondo de biblioteca. Todo es SVG o CSS propio. Solo se descarga si alguien elige este tema.
+ */
+:root[data-skin='seasons'] {
+  --ss-ink: var(--accent);
+  --ss-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' fill='none' stroke='%234a7a3f' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 86C40 70 70 52 96 30s40-24 60-26'/%3E%3Cpath d='M40 68c-4-10-2-18 6-24M70 50c2-12 10-18 20-20M108 22c4-8 12-12 22-12'/%3E%3Cg fill='%23f0a6b8' stroke='none'%3E%3Ccircle cx='46' cy='44' r='5'/%3E%3Ccircle cx='90' cy='30' r='6'/%3E%3Ccircle cx='130' cy='10' r='5'/%3E%3Ccircle cx='118' cy='26' r='4'/%3E%3C/g%3E%3Cg fill='%23fff' stroke='none' fill-opacity='.8'%3E%3Ccircle cx='46' cy='44' r='1.6'/%3E%3Ccircle cx='90' cy='30' r='2'/%3E%3Ccircle cx='130' cy='10' r='1.6'/%3E%3C/g%3E%3C/svg%3E");
+  --ss-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23e17f99'%3E%3Cg transform='translate(10 10)'%3E%3Cellipse rx='3' ry='6' cy='-4'/%3E%3Cellipse rx='3' ry='6' cy='-4' transform='rotate(72)'/%3E%3Cellipse rx='3' ry='6' cy='-4' transform='rotate(144)'/%3E%3Cellipse rx='3' ry='6' cy='-4' transform='rotate(216)'/%3E%3Cellipse rx='3' ry='6' cy='-4' transform='rotate(288)'/%3E%3Ccircle r='2' fill='%23f6d36b'/%3E%3C/g%3E%3C/svg%3E");
+  --ss-fall: radial-gradient(ellipse 50% 35% at 50% 50%, #f5b8c8 0 60%, transparent 62%);
+  --ss-fall-shape: 40% 60% 40% 60%;
+}
+
+:root[data-skin='seasons'][data-skin-variant='summer'] {
+  --ss-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' fill='none' stroke='%23c77a00' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='120' cy='40' r='18' fill='%23f6c443' fill-opacity='.55'/%3E%3Cg stroke-width='2'%3E%3Cpath d='M120 8v8M120 64v8M88 40h8M144 40h8M97 17l6 6M137 57l6 6M143 17l-6 6M103 57l-6 6'/%3E%3C/g%3E%3Cpath d='M4 86c14-12 22-30 22-50M20 86c6-14 18-22 30-22M26 40c-8-4-14-2-18 4M26 50c8-6 16-6 22-2'/%3E%3C/svg%3E");
+  --ss-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23c77a00' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='4' fill='%23f6c443'/%3E%3Cpath d='M10 1v2.5M10 16.5V19M1 10h2.5M16.5 10H19M3.6 3.6l1.8 1.8M14.6 14.6l1.8 1.8M16.4 3.6l-1.8 1.8M5.4 14.6l-1.8 1.8'/%3E%3C/svg%3E");
+  --ss-fall: radial-gradient(circle, #fff3b8 0 22%, rgba(246, 196, 67, 0.5) 45%, transparent 70%);
+  --ss-fall-shape: 50%;
+}
+
+:root[data-skin='seasons'][data-skin-variant='autumn'] {
+  --ss-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' fill='none' stroke='%237a4a22' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M4 10c40 10 80 8 150 2'/%3E%3Cpath d='M40 13v10M84 14v14M126 12v8'/%3E%3Cg stroke='none'%3E%3Cpath d='M40 23c-8 4-10 14-2 22 8-8 8-18 2-22Z' fill='%23c8551e'/%3E%3Cpath d='M84 28c-9 3-12 14-4 24 9-9 10-20 4-24Z' fill='%23d98a1c'/%3E%3Cpath d='M126 20c-7 3-9 12-2 19 7-7 8-16 2-19Z' fill='%239c3a16'/%3E%3C/g%3E%3C/svg%3E");
+  --ss-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1 12 6l5-1-2 4 4 2-5 2 1 4-5-2-1 4-1-4-5 2 1-4-5-2 4-2-2-4 5 1Z' fill='%23c8551e'/%3E%3Cpath d='M10 9v10' stroke='%237a4a22' stroke-width='1.2'/%3E%3C/svg%3E");
+  --ss-fall: linear-gradient(135deg, #d98a1c, #c8551e);
+  --ss-fall-shape: 0 70% 0 70%;
+}
+
+:root[data-skin='seasons'][data-skin-variant='winter'] {
+  --ss-branch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' fill='none' stroke='%237fa7d4' stroke-width='1.5' stroke-linecap='round'%3E%3Cg transform='translate(120 42)'%3E%3Cpath d='M0-30V30M-26-15 26 15M-26 15 26-15'/%3E%3Cpath d='M-6-24 0-18 6-24M-6 24 0 18 6 24M-24-6l5 7-9 1M24 6l-5-7 9-1M-24 6l5-7-9-1M24-6l-5 7 9 1'/%3E%3C/g%3E%3Cg transform='translate(46 64) scale(.5)'%3E%3Cpath d='M0-30V30M-26-15 26 15M-26 15 26-15'/%3E%3C/g%3E%3C/svg%3E");
+  --ss-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%235b86bf' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M10 1v18M2.2 5.5l15.6 9M2.2 14.5l15.6-9M7.5 2.5 10 5l2.5-2.5M7.5 17.5 10 15l2.5 2.5'/%3E%3C/svg%3E");
+  --ss-fall: radial-gradient(circle, #ffffff 0 35%, rgba(255, 255, 255, 0.4) 55%, transparent 70%);
+  --ss-fall-shape: 50%;
+}
+
+/* El fondo de biblioteca se sustituye por un cielo de la estación */
+:root[data-skin='seasons'] body::before {
+  display: none;
+}
+
+:root[data-skin='seasons'] body {
+  background-image:
+    radial-gradient(70rem 36rem at 50% -12%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(60rem 40rem at 100% -10%, var(--bg-tint-a), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%);
+}
+
+/* ---------- Cabecera: la rama de la estación en la esquina ---------- */
+:root[data-skin='seasons'] .sheet-header {
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--petal) 26%, transparent), transparent 60%),
+    var(--paper);
+}
+
+:root[data-skin='seasons'] .sheet-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  top: 0;
+  width: 200px;
+  aspect-ratio: 160 / 90;
+  background: var(--ss-branch) right top / contain no-repeat;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+:root[data-skin='seasons'] .portrait__frame {
+  outline-color: var(--accent);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent),
+    var(--shadow-lift);
+}
+
+/* ---------- Títulos: flor, sol, hoja o copo ---------- */
+:root[data-skin='seasons'] .section-title {
+  border-bottom-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+:root[data-skin='seasons'] .section-title::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  flex: none;
+  align-self: center;
+  background: var(--ss-mark) center / contain no-repeat;
+}
+
+:root[data-skin='seasons'] .card__title::before,
+:root[data-skin='seasons'] .card__title::after {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent));
+}
+
+:root[data-skin='seasons'] .card__title::after {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+}
+
+:root[data-skin='seasons'] .card {
+  border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
+}
+
+:root[data-skin='seasons'] .tabs__indicator {
+  background: linear-gradient(90deg, var(--blush), var(--accent));
+}
+
+/* ---------- Fondo animado: lo que cae según la estación ---------- */
+.skin-ambient--seasons .skin-ambient__p {
+  top: -24px;
+  width: calc(var(--s) * 10px);
+  height: calc(var(--s) * 10px);
+  background: var(--ss-fall);
+  border-radius: var(--ss-fall-shape);
+  opacity: 0.7;
+  animation: ss-fall var(--t) linear var(--d) infinite;
+}
+
+:root[data-skin-variant='summer'] .skin-ambient--seasons .skin-ambient__p {
+  top: var(--y);
+  animation: ss-float calc(var(--t) * 0.7) ease-in-out var(--d) infinite alternate;
+}
+
+:root[data-skin-variant='winter'] .skin-ambient--seasons .skin-ambient__p {
+  width: calc(var(--s) * 6px);
+  height: calc(var(--s) * 6px);
+}
+
+@keyframes ss-fall {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  8% { opacity: 0.75; }
+  50% { transform: translate(calc(var(--s) * 50px), 52vh) rotate(var(--r)); }
+  92% { opacity: 0.6; }
+  100% { transform: translate(calc(var(--s) * -10px), 106vh) rotate(calc(var(--r) * 2)); opacity: 0; }
+}
+
+@keyframes ss-float {
+  0% { transform: translate(0, 0) scale(0.8); opacity: 0.15; }
+  50% { opacity: 0.7; }
+  100% { transform: translate(calc(var(--s) * 40px), calc(var(--s) * -50px)) scale(1.1); opacity: 0.2; }
+}

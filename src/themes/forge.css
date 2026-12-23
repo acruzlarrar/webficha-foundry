@@ -1,1 +1,144 @@
-/* Tema "forge": adornos y efectos propios (los colores salen de src/lib/app/themes.js). Solo se descarga si alguien elige este tema. */
+/*
+ * Tema "Forge": una forja enana. Hierro oscuro, cobre, placas remachadas y brasas que suben desde abajo.
+ * Sustituye el fondo de biblioteca por el resplandor de la fragua. Todo es SVG o CSS propio.
+ * Solo se descarga si alguien elige este tema.
+ */
+:root[data-skin='forge'] {
+  --fg-copper: #b8652a;
+  --fg-copper-hi: #e09a5a;
+  --fg-iron: #3a3f46;
+  --fg-rivet: radial-gradient(circle at 35% 35%, #f0c79a 0 1px, var(--fg-copper) 1.6px, #6e3712 3.2px, transparent 3.6px);
+  --fg-anvil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 70' fill='%23b8652a'%3E%3Cpath d='M6 10h78c10 0 20 4 30 6-6 6-18 10-30 10H76c-6 0-10 4-10 10v6h10v8H34v-8h10v-6c0-6-4-10-10-10H18C12 26 6 18 6 10Z'/%3E%3Cpath d='M26 58h58v6H26z'/%3E%3C/svg%3E");
+  --fg-hammer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23b8652a'%3E%3Cpath d='M3 3h9l2 2v3H3z'/%3E%3Cpath d='M8 8h2.6v10H8z'/%3E%3C/svg%3E");
+  --fg-plate: linear-gradient(180deg, rgba(255, 255, 255, 0.05), transparent 30%, rgba(0, 0, 0, 0.06));
+}
+
+/* El fondo de biblioteca no encaja en la forja: lo sustituye el resplandor de la fragua */
+:root[data-skin='forge'] body::before {
+  display: none;
+}
+
+:root[data-skin='forge'] body {
+  background-image:
+    radial-gradient(80rem 30rem at 50% 115%, color-mix(in srgb, var(--fg-copper) 26%, transparent), transparent 70%),
+    radial-gradient(60rem 40rem at 100% -10%, var(--bg-tint-a), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cpath d='M0 60h120M60 0v120' stroke='%23000' stroke-opacity='.05'/%3E%3Ccircle cx='6' cy='6' r='2' fill='%23b8652a' fill-opacity='.14'/%3E%3Ccircle cx='66' cy='66' r='2' fill='%23b8652a' fill-opacity='.14'/%3E%3C/svg%3E");
+}
+
+/* ---------- Placas: cada tarjeta es una plancha con un remache en cada esquina ---------- */
+:root[data-skin='forge'] .card {
+  border-radius: 8px;
+  border-color: color-mix(in srgb, var(--fg-copper) 30%, var(--line));
+  background-image: var(--fg-plate);
+}
+
+:root[data-skin='forge'] .card:not(.modal)::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  background:
+    var(--fg-rivet) left top / 8px 8px no-repeat,
+    var(--fg-rivet) right top / 8px 8px no-repeat,
+    var(--fg-rivet) left bottom / 8px 8px no-repeat,
+    var(--fg-rivet) right bottom / 8px 8px no-repeat;
+  pointer-events: none;
+}
+
+/* ---------- Cabecera: el yunque detrás del nombre y una banda de cobre ---------- */
+:root[data-skin='forge'] .sheet-header {
+  isolation: isolate;
+  overflow: hidden;
+  border-top: 3px solid var(--fg-copper);
+  background:
+    radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--fg-copper) 18%, transparent), transparent 60%),
+    var(--fg-plate),
+    var(--paper);
+}
+
+:root[data-skin='forge'] .sheet-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: 10px;
+  bottom: 10px;
+  width: 170px;
+  aspect-ratio: 120 / 70;
+  background: var(--fg-anvil) center / contain no-repeat;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+:root[data-skin='forge'] .portrait__frame {
+  border-radius: 14px;
+  border-color: var(--fg-iron);
+  outline-color: var(--fg-copper);
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--fg-copper) 14%, transparent),
+    0 0 22px color-mix(in srgb, var(--fg-copper-hi) 30%, transparent),
+    var(--shadow-lift);
+}
+
+:root[data-skin='forge'] .sheet-name {
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 color-mix(in srgb, #000 22%, transparent);
+}
+
+/* ---------- Títulos: martillo y una barra de metal ---------- */
+:root[data-skin='forge'] .card__title::before,
+:root[data-skin='forge'] .card__title::after {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--fg-copper-hi), var(--fg-copper) 50%, #6e3712);
+  opacity: 0.6;
+  mask: linear-gradient(90deg, transparent, #000 40%);
+}
+
+:root[data-skin='forge'] .card__title::after {
+  mask: linear-gradient(90deg, #000 60%, transparent);
+}
+
+:root[data-skin='forge'] .section-title {
+  border-bottom: 2px solid color-mix(in srgb, var(--fg-copper) 45%, transparent);
+}
+
+:root[data-skin='forge'] .section-title::before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  flex: none;
+  align-self: center;
+  background: var(--fg-hammer) center / contain no-repeat;
+}
+
+:root[data-skin='forge'] .tabs__indicator {
+  height: 4px;
+  background: linear-gradient(90deg, #6e3712, var(--fg-copper-hi), var(--fg-copper));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--fg-copper-hi) 60%, transparent);
+}
+
+:root[data-skin='forge'] .ability__score,
+:root[data-skin='forge'] .stat--shield {
+  border-color: color-mix(in srgb, var(--fg-copper) 40%, transparent);
+}
+
+/* ---------- Fondo animado: brasas que suben y se apagan ---------- */
+.skin-ambient--embers .skin-ambient__p {
+  top: auto;
+  bottom: -10px;
+  width: calc(var(--s) * 4px);
+  height: calc(var(--s) * 4px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffd59a 0 25%, #f08a3c 55%, transparent 75%);
+  box-shadow: 0 0 8px rgba(240, 138, 60, 0.6);
+  opacity: 0;
+  animation: fg-rise calc(var(--t) * 0.6) linear var(--d) infinite;
+}
+
+@keyframes fg-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(1); }
+  10% { opacity: 0.9; }
+  50% { transform: translate(calc(var(--s) * 30px), -45vh) scale(0.8); }
+  85% { opacity: 0.4; }
+  100% { opacity: 0; transform: translate(calc(var(--s) * -20px), -90vh) scale(0.3); }
+}

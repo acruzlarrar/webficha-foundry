@@ -1,1 +1,200 @@
-/* Tema "arcane": adornos y efectos propios (los colores salen de src/lib/app/themes.js). Solo se descarga si alguien elige este tema. */
+/*
+ * Tema "Arcane": tarot, lo cósmico y el folk horror. Cielo de estrellas, velas, el ojo que vigila, un hilo rojo
+ * cosido entre secciones y sellos de lacre. Los colores salen de src/lib/app/themes.js; aquí solo los adornos.
+ * Todo es SVG o CSS propio. Solo se descarga si alguien elige este tema.
+ */
+:root[data-skin='arcane'] {
+  --arc-gold: #c9a24e;
+  --arc-gold-soft: color-mix(in srgb, #c9a24e 30%, transparent);
+  --arc-thread: #b3263a;
+  --arc-wax: #9e2235;
+  --arc-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none' stroke='%23c9a24e' stroke-width='1.2' stroke-linecap='round'%3E%3Cpath d='M14 60c14-22 30-32 46-32s32 10 46 32c-14 22-30 32-46 32S28 82 14 60Z'/%3E%3Ccircle cx='60' cy='60' r='17'/%3E%3Ccircle cx='60' cy='60' r='7' fill='%23c9a24e' fill-opacity='.55'/%3E%3Cpath d='M60 8v10M60 102v10M8 60h6M106 60h6M24 24l7 7M96 24l-7 7M24 96l7-7M96 96l-7-7'/%3E%3Cpath d='M60 2l2 4-2 4-2-4z' fill='%23c9a24e'/%3E%3C/svg%3E");
+  --arc-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0c.6 6 3.4 9 10 10-6.6 1-9.4 4-10 10-.6-6-3.4-9-10-10 6.6-1 9.4-4 10-10Z' fill='%23c9a24e'/%3E%3C/svg%3E");
+  --arc-seal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M20 1.5c3 0 4 2.2 6.5 2.7s4.6-.8 6.5 1.3.5 4.4 1.6 6.6 3.4 2.9 3.4 5.9-2.3 3.9-3 6.4.6 4.7-1.4 6.6-4.4.6-6.7 1.6-3 3.4-6 3.4-3.9-2.3-6.4-3-4.7.6-6.6-1.4-.6-4.4-1.6-6.7S1.5 23 1.5 20s2.3-3.9 3-6.4-.6-4.7 1.4-6.6 4.4-.6 6.7-1.6S17 1.5 20 1.5Z' fill='%239e2235'/%3E%3Ccircle cx='20' cy='20' r='11' fill='none' stroke='%23000' stroke-opacity='.25' stroke-width='1.2'/%3E%3Cpath d='M20 12.5c.4 4 2.3 6 7.5 7.5-5.2 1.5-7.1 3.5-7.5 7.5-.4-4-2.3-6-7.5-7.5 5.2-1.5 7.1-3.5 7.5-7.5Z' fill='%23000' fill-opacity='.28'/%3E%3Cpath d='M12 8c3-2 6-2.6 9-2.4' stroke='%23fff' stroke-opacity='.25' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  --arc-candle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 60'%3E%3Cpath d='M12 2c3 5 4 8 4 11a4 4 0 0 1-8 0c0-3 1-6 4-11Z' fill='%23f3c668'/%3E%3Cpath d='M12 8c1.5 3 2 4.5 2 6a2 2 0 0 1-4 0c0-1.5.5-3 2-6Z' fill='%23fff3cf'/%3E%3Cpath d='M12 17v4' stroke='%233a2a1e' stroke-width='1.2'/%3E%3Cpath d='M6 21h12v34c0 2-2.7 3-6 3s-6-1-6-3Z' fill='%23e2cfa6'/%3E%3Cpath d='M6 21h12v4c-1 3-2 1-3 4s-1 6-2 6-1-4-2-6-3 1-5-4Z' fill='%23f1e4c4'/%3E%3C/svg%3E");
+}
+
+/* El fondo de biblioteca (modo oscuro) se tiñe de violeta noche */
+:root[data-skin='arcane'] {
+  --bg-art-hue: 40deg;
+  --bg-art-saturate: 0.5;
+  --bg-art-opacity: 0.28;
+}
+
+/* Cielo: constelaciones muy suaves por detrás de todo */
+:root[data-skin='arcane'] body {
+  background-image:
+    radial-gradient(60rem 40rem at 100% -10%, var(--bg-tint-a), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 30%, var(--bg-tint-b), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cg fill='%23c9a24e' fill-opacity='.22'%3E%3Ccircle cx='20' cy='30' r='1'/%3E%3Ccircle cx='70' cy='12' r='.7'/%3E%3Ccircle cx='150' cy='40' r='1.2'/%3E%3Ccircle cx='200' cy='90' r='.8'/%3E%3Ccircle cx='110' cy='120' r='.6'/%3E%3Ccircle cx='40' cy='170' r='1'/%3E%3Ccircle cx='180' cy='190' r='.7'/%3E%3C/g%3E%3Cpath d='M20 30 70 12 150 40 200 90' fill='none' stroke='%23c9a24e' stroke-opacity='.08' stroke-width='.6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Cabecera: el ojo detrás del nombre y una vela a cada lado del retrato ---------- */
+:root[data-skin='arcane'] .sheet-header {
+  isolation: isolate;
+  overflow: hidden;
+  border-color: var(--arc-gold-soft);
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--velvet) 16%, transparent), transparent 60%),
+    linear-gradient(135deg, color-mix(in srgb, var(--petal) 18%, transparent), transparent 55%),
+    var(--paper);
+}
+
+:root[data-skin='arcane'] .sheet-header::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  right: -18px;
+  top: 50%;
+  width: 190px;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  background: var(--arc-eye) center / contain no-repeat;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+:root[data-skin='arcane'] .portrait__frame {
+  outline-color: var(--arc-gold);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--arc-gold) 10%, transparent),
+    0 0 26px color-mix(in srgb, #f3c668 28%, transparent),
+    var(--shadow-lift);
+}
+
+/* Velas a los lados del retrato, con la llama que tiembla */
+:root[data-skin='arcane'] .portrait {
+  position: relative;
+}
+
+:root[data-skin='arcane'] .portrait::before,
+:root[data-skin='arcane'] .portrait::after {
+  content: '';
+  position: absolute;
+  bottom: 4px;
+  width: 14px;
+  height: 36px;
+  background: var(--arc-candle) center bottom / contain no-repeat;
+  filter: drop-shadow(0 -4px 6px color-mix(in srgb, #f3c668 60%, transparent));
+  transform-origin: 50% 100%;
+  animation: arc-flicker 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+:root[data-skin='arcane'] .portrait::before {
+  left: -10px;
+}
+
+:root[data-skin='arcane'] .portrait::after {
+  right: -10px;
+  animation-delay: -1.4s;
+}
+
+@keyframes arc-flicker {
+  0%, 100% { transform: scaleY(1) skewX(0deg); filter: drop-shadow(0 -4px 6px rgba(243, 198, 104, 0.55)); }
+  30% { transform: scaleY(1.04) skewX(-1.5deg); filter: drop-shadow(0 -5px 9px rgba(243, 198, 104, 0.7)); }
+  55% { transform: scaleY(0.98) skewX(1deg); filter: drop-shadow(0 -3px 5px rgba(243, 198, 104, 0.45)); }
+  80% { transform: scaleY(1.02) skewX(-0.5deg); }
+}
+
+:root[data-skin='arcane'] .sheet-name {
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--arc-gold) 35%, transparent);
+}
+
+/* ---------- Títulos: estrella de cuatro puntas y el hilo rojo cosido ---------- */
+:root[data-skin='arcane'] .card__title::before,
+:root[data-skin='arcane'] .card__title::after {
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--arc-thread) 0 7px, transparent 7px 11px);
+  opacity: 0.55;
+  mask: linear-gradient(90deg, transparent, #000 30%);
+}
+
+:root[data-skin='arcane'] .card__title::after {
+  mask: linear-gradient(90deg, #000 70%, transparent);
+}
+
+:root[data-skin='arcane'] .section-title {
+  border-bottom: 0;
+  padding-bottom: 6px;
+  background: repeating-linear-gradient(90deg, var(--arc-thread) 0 7px, transparent 7px 11px) left bottom / 100% 1.5px no-repeat;
+  background-clip: border-box;
+}
+
+:root[data-skin='arcane'] .section-title::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  flex: none;
+  align-self: center;
+  background: var(--arc-star) center / contain no-repeat;
+}
+
+/* ---------- Tarjetas: sello de lacre abajo, en la de pestañas ---------- */
+:root[data-skin='arcane'] .card {
+  border-color: color-mix(in srgb, var(--arc-gold) 22%, var(--line));
+}
+
+:root[data-skin='arcane'] .tabs-card::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  width: 34px;
+  height: 34px;
+  background: var(--arc-seal) center / contain no-repeat;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+  rotate: -12deg;
+  pointer-events: none;
+}
+
+:root[data-skin='arcane'] .tabs__indicator {
+  background: linear-gradient(90deg, var(--arc-thread), var(--arc-gold));
+}
+
+:root[data-skin='arcane'] .ability__score,
+:root[data-skin='arcane'] .stat--shield {
+  border-color: var(--arc-gold-soft);
+}
+
+/* ---------- Fondo animado: estrellas que titilan ---------- */
+.skin-ambient--stars .skin-ambient__p {
+  width: calc(var(--s) * 5px);
+  height: calc(var(--s) * 5px);
+  background: var(--arc-star, none) center / contain no-repeat;
+  opacity: 0.1;
+  animation: arc-twinkle var(--t) ease-in-out var(--d) infinite;
+}
+
+.skin-ambient--stars .skin-ambient__p:nth-child(5n) {
+  width: calc(var(--s) * 9px);
+  height: calc(var(--s) * 9px);
+}
+
+.skin-ambient--stars .skin-ambient__p:nth-child(3n) {
+  background: radial-gradient(circle, #f6e7b8 0 30%, transparent 70%);
+}
+
+@keyframes arc-twinkle {
+  0%, 100% { opacity: 0.08; transform: scale(0.7) rotate(0deg); }
+  8% { opacity: 0.75; transform: scale(1.05) rotate(var(--r)); }
+  16% { opacity: 0.12; transform: scale(0.8) rotate(var(--r)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-skin='arcane'] .portrait::before,
+  :root[data-skin='arcane'] .portrait::after {
+    animation: none;
+  }
+}
+
+/* En el móvil la cabecera va centrada: el ojo baja de intensidad y el sello no tapa las armas */
+@media (max-width: 700px) {
+  :root[data-skin='arcane'] .sheet-header::before {
+    opacity: 0.12;
+  }
+
+  :root[data-skin='arcane'] .tabs-card::after {
+    display: none;
+  }
+}
