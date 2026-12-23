@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadWorkshopModels, disposeTemplates } from '../../lib/enchant/workshop3d/loader.js';
 import { WorkshopScene } from '../../lib/enchant/workshop3d/scene.js';
 import { shelfItems } from '../../lib/enchant/workshop3d/models.js';
-import { STATES, createRitual, step, nextHint } from '../../lib/enchant/ritual.js';
+import { STATES, createRitual, step, nextHint, readyToClose } from '../../lib/enchant/ritual.js';
 import { isActive, progress } from '../../lib/enchant/projects.js';
 import { inventoryItems, rawItem } from '../../lib/enchant/items.js';
 import { OFFICIAL_MINOR_PROPERTIES, asMinorProperty } from '../../lib/enchant/minor-properties.js';
 import RitualBook from './RitualBook.jsx';
+import TimeskipDialog from '../workshop/TimeskipDialog.jsx';
+import ExportDialog from '../workshop/ExportDialog.jsx';
 
 const showFps = () => new URLSearchParams(globalThis.location?.search ?? '').has('fps');
 const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -21,6 +23,17 @@ async function loadRitualFont() {
     document.fonts.add(face);
   } catch {
     /* se queda la de reserva */
+  }
+}
+
+// Proyectos que ya pasaron su ritual de cierre (solo interfaz: en este navegador, por personaje)
+const closedKey = (characterId) => `fichas:enchant:closed:${characterId ?? 'local'}`;
+function readClosed(characterId) {
+  try {
+    const list = JSON.parse(localStorage.getItem(closedKey(characterId)) ?? '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
   }
 }
 
@@ -46,6 +59,7 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
   const [hover, setHover] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState(null); // { type: 'skip' } | { type: 'export', project }
   const onFailRef = useRef(onFail);
   onFailRef.current = onFail;
 
@@ -56,7 +70,27 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
     [formulas],
   );
   const activeCount = projects.filter(isActive).length;
-  const stepCtx = useMemo(() => ({ characterId, knownSpells, formulas, activeCount }), [characterId, knownSpells, formulas, activeCount]);
+  const [closedIds, setClosedIds] = useState(() => readClosed(characterId));
+  const readyProject = useMemo(() => projects.find((p) => readyToClose(p, closedIds)) ?? null, [projects, closedIds]);
+  const stepCtx = useMemo(() => ({ characterId, knownSpells, formulas, activeCount, closedIds }), [characterId, knownSpells, formulas, activeCount, closedIds]);
+  const projectsRef = useRef(projects);
+  projectsRef.current = projects;
+
+  const markClosed = useCallback(
+    (id) =>
+      setClosedIds((list) => {
+        if (list.includes(id)) return list;
+        // Solo los que siguen existiendo (los proyectos borrados no se quedan para siempre en la lista)
+        const next = [...list.filter((x) => projectsRef.current.some((p) => p.id === x)), id];
+        try {
+          localStorage.setItem(closedKey(characterId), JSON.stringify(next));
+        } catch {
+          /* sin almacenamiento: dura esta visita */
+        }
+        return next;
+      }),
+    [characterId],
+  );
   const stepCtxRef = useRef(stepCtx);
   stepCtxRef.current = stepCtx;
 
@@ -70,19 +104,40 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
   // Ejecuta las acciones del ritual con el store de la pestaña
   const runRef = useRef(run);
   runRef.current = run;
+  // Las acciones de interfaz (diálogos, cerrados) se hacen aquí; las de datos van al store con ctx.run.
   const perform = useCallback(
     async (actions) => {
+      const store = [];
+      for (const a of actions) {
+        if (a.type === 'openTimeskip') setDialog({ type: 'skip' });
+        else if (a.type === 'openExport') setDialog({ type: 'export', project: a.project });
+        else if (a.type === 'markClosed') markClosed(a.id);
+        else store.push(a);
+      }
+      if (!store.length) return null;
       setBusy(true);
       try {
-        const result = await runRef.current(actions);
-        if (actions.some((a) => a.type === 'createProject')) notify(`${result?.created?.name ?? 'The project'} is on the shelf. The work has begun.`, 'ok');
+        const result = await runRef.current(store);
+        if (store.some((a) => a.type === 'createProject')) notify(`${result?.created?.name ?? 'The project'} is on the shelf. The work has begun.`, 'ok');
+        const skip = store.find((a) => a.type === 'applyTimeskip');
+        if (skip) {
+          const used = Object.values(skip.allocation).reduce((a, b) => a + b, 0);
+          sceneRef.current?.playTimeskip(used);
+          const finished = result?.finished ?? [];
+          notify(
+            finished.length ? `${used} days pass. Finished: ${finished.map((p) => p.name).join(', ')}! Bring it to the stand.` : `${used} days pass at the bench.`,
+            finished.length ? 'ok' : 'info',
+          );
+        }
+        return result;
       } catch (e) {
         notify(`Couldn't save: ${e.message}`, 'error');
+        return null;
       } finally {
         setBusy(false);
       }
     },
-    [notify],
+    [notify, markClosed],
   );
 
   /** Envía un evento al ritual. Devuelve { ok, reason } (la escena lo usa para aceptar o devolver el objeto). */
@@ -102,8 +157,8 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
       ritualRef.current = res.ritual;
       setRitual(res.ritual);
       sceneRef.current?.setRitual(res.ritual);
-      if (res.actions.length) perform(res.actions);
-      return { ok: true };
+      const done = res.actions.length ? perform(res.actions) : Promise.resolve(null);
+      return { ok: true, done };
     },
     [inventory, actorJson, notify, perform],
   );
@@ -132,6 +187,10 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
           onEvent: (ev) => sendRef.current(ev),
           onHover: (info) => setHover(info?.label ? info : null),
           onBook: () => setBook((b) => (b ? null : 'items')),
+          onExport: (id) => {
+            const project = projectsRef.current.find((p) => p.id === id);
+            if (project) setDialog({ type: 'export', project });
+          },
         });
         if (import.meta.env?.DEV) globalThis.__ws3d = sceneRef.current; // para medir en desarrollo
         setReady(true);
@@ -164,8 +223,8 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
       .filter((p) => p.status === 'planned' || p.status === 'in_progress' || p.status === 'done')
       .sort((a, b) => (a.status === 'done') - (b.status === 'done'))
       .map((p) => ({ ...p, progress: progress(p).percent / 100 }));
-    sceneRef.current?.setData({ shelfItems: shelf, projects: onShelf, minorProps });
-  }, [ready, inventory, projects, minorProps]);
+    sceneRef.current?.setData({ shelfItems: shelf, projects: onShelf, minorProps, closedIds });
+  }, [ready, inventory, projects, minorProps, closedIds]);
 
   // Contador de rendimiento con ?fps en la dirección (para medirlo en un ordenador con GPU de verdad)
   useEffect(() => {
@@ -186,7 +245,23 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [book]);
 
-  const hint = nextHint(ritual);
+  const hint = nextHint(ritual, { readyProject });
+  // Pasos con animación propia en la escena: el botón la hace igual que el gesto
+  const pressHint = (event) => {
+    const sc = sceneRef.current;
+    if (event.type === 'STAMP_SEAL' && sc) return sc.stampSeal();
+    return send(event);
+  };
+  const closeSkip = () => {
+    setDialog(null);
+    if (ritualRef.current.state === STATES.TIMESKIP) send({ type: 'CANCEL' });
+  };
+  const applySkip = async (allocation, total) => {
+    const res = send({ type: 'APPLY_SKIP', allocation, total });
+    if (!res.ok) throw new Error(res.reason);
+    setDialog(null);
+    await res.done;
+  };
   const active = ritual.state !== STATES.IDLE;
   // Pasos que se hacen eligiendo en el libro: el botón abre la página adecuada
   const bookFor = { [STATES.IDLE]: 'items', [STATES.PLACED]: 'formulas', [STATES.COMPONENTS]: 'components' }[ritual.state];
@@ -237,7 +312,7 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
           </p>
           <div className="ws3d__hint-actions">
             {hint.button && (
-              <button type="button" className="wk-btn wk-btn--gold" onClick={() => send(hint.button.event)} disabled={busy}>
+              <button type="button" className="wk-btn wk-btn--gold" onClick={() => pressHint(hint.button.event)} disabled={busy}>
                 {hint.button.label}
               </button>
             )}
@@ -249,7 +324,12 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
             <button type="button" className="wk-btn" onClick={() => setBook((b) => (b ? null : bookFor ?? 'details'))} aria-expanded={!!book}>
               {book ? 'Close the book' : 'Open the book'}
             </button>
-            {active && (
+            {!active && activeCount > 0 && (
+              <button type="button" className="wk-btn" onClick={() => sceneRef.current?.turnHourglass()} disabled={busy}>
+                Time skip
+              </button>
+            )}
+            {active && ritual.state !== STATES.TIMESKIP && (
               <button type="button" className="wk-btn" onClick={() => send({ type: 'CANCEL' })}>
                 {ritual.state === STATES.CHANNEL ? 'Lift the scroll' : 'Cancel'}
               </button>
@@ -257,6 +337,9 @@ export default function Workshop3D({ ctx, onFail = () => {} }) {
           </div>
         </div>
       )}
+
+      {dialog?.type === 'skip' && <TimeskipDialog projects={projects} onApply={applySkip} onClose={closeSkip} />}
+      {dialog?.type === 'export' && <ExportDialog project={dialog.project} enchanter={sheet?.name} onClose={() => setDialog(null)} />}
 
       {notice && (
         <p className={`ws3d__notice ws3d__notice--${notice.kind}`} role="alert" key={notice.at}>

@@ -155,7 +155,15 @@ export default function WorkshopTab({ sheet, workshop }) {
   // Acciones que salen del ritual del taller 3D: las mismas llamadas al store que los botones de esta pestaña
   const runRitual = async (actions) => {
     let created = null;
+    let finished = [];
     for (const action of actions) {
+      if (action.type === 'applyTimeskip') {
+        const before = new Map((projects ?? []).map((p) => [p.id, p.status]));
+        const updated = await store.applyTimeskip(action.allocation);
+        setProjects(updated);
+        finished = updated.filter((p) => p.status === 'done' && before.get(p.id) !== 'done');
+        continue;
+      }
       if (action.type === 'createProject') {
         created = await store.createProject(action.data);
         setProjects((list) => [created, ...(list ?? [])]);
@@ -167,7 +175,7 @@ export default function WorkshopTab({ sheet, workshop }) {
         if (action.id === CREATED) created = saved;
       }
     }
-    return { created };
+    return { created, finished };
   };
 
   const createFormula = async (data) => {

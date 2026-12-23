@@ -223,6 +223,16 @@ describe('línea de ayuda y botón equivalente', () => {
     expect(nextHint(run([...toComponents, { type: 'PAY_GOLD' }]).ritual).text).toBe('Lay the scroll on the item');
   });
 
+  it('si un proyecto terminado espera su cierre, la ayuda lo dice y su botón lo baja al soporte', () => {
+    const done = { id: 'x', name: 'Ring of Quiet', status: 'done', daysDone: 3, daysTotal: 3 };
+    const hint = nextHint(createRitual(), { readyProject: done });
+    expect(hint.text).toMatch(/Ring of Quiet/);
+    expect(hint.button.event).toEqual({ type: 'PLACE_FINISHED', project: done });
+    expect(step(createRitual(), hint.button.event, ctx).ritual.state).toBe(STATES.CLOSING);
+    // Ya cerrado: no se vuelve a ofrecer
+    expect(step(createRitual(), hint.button.event, { ...ctx, closedIds: ['x'] }).rejected).toBeTruthy();
+  });
+
   it('evento desconocido', () => {
     expect(step(createRitual(), { type: 'DANCE' }, ctx).rejected).toBe('Unknown step: DANCE');
   });

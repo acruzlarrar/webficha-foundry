@@ -6,7 +6,7 @@
 // envía el evento con onEvent(evento) → { ok, reason }. Si no vale, el objeto vuelve a su sitio.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { STATES, inscriptionText } from '../ritual.js';
+import { STATES, inscriptionText, readyToClose } from '../ritual.js';
 import { modelFor, gemColor } from './models.js';
 import { Particles } from './fx.js';
 import { Interaction } from './interaction.js';
@@ -20,6 +20,8 @@ import {
   makeBowl,
   makeTray,
   makeHourglass,
+  setSand,
+  makeWaxSeal,
   makeChalkCircle,
   makeRuneRing,
   makeGlowDisc,
@@ -154,6 +156,33 @@ function drawGlow(ctx, w, h) {
 }
 
 const START = [STATES.PLACED, STATES.DRY, STATES.WET, STATES.COMPONENTS, STATES.CHANNEL];
+const CLOSE = [STATES.CLOSING, STATES.FINISHED];
+
+// Runa de cierre: 4 nodos sobre el círculo de tiza (una Z), relativos al soporte. Se trazan en orden.
+const RUNE = [
+  [-0.24, -0.15],
+  [0.24, -0.15],
+  [-0.24, 0.18],
+  [0.24, 0.18],
+];
+const TRACE_TOL = 0.09; // metros: tolerancia generosa alrededor de cada nodo
+
+// Móvil en vertical: no cabe la mesa entera, así que la cámara va a la parte de la mesa donde está el paso.
+const FOCUS_STATE = {
+  [STATES.IDLE]: 0,
+  [STATES.PLACED]: -0.3,
+  [STATES.DRY]: 0.6,
+  [STATES.WET]: 0,
+  [STATES.COMPONENTS]: 0.3,
+  [STATES.CHANNEL]: 0,
+  [STATES.TIMESKIP]: -0.35,
+  [STATES.CLOSING]: 0,
+  [STATES.FINISHED]: 0,
+};
+// En los componentes, la cámara sigue el orden natural: bandeja de gemas → oro → soporte (pergamino)
+const focusForRitual = (r) =>
+  r.state === STATES.COMPONENTS ? (r.paid ? 0 : r.draft.minorProperties?.length ? -0.38 : 0.3) : FOCUS_STATE[r.state] ?? 0;
+const focusForDrag = (id) => (id === 'quill' ? 0.62 : id === 'coins' ? -0.5 : 0);
 
 export class WorkshopScene {
   /**
@@ -162,7 +191,7 @@ export class WorkshopScene {
    *           onFail?: () => void, onEvent?: (e: object) => { ok: boolean, reason?: string },
    *           onHover?: (info: object|null) => void, onBook?: () => void, touch?: boolean }} opts
    */
-  constructor(canvas, { templates, reducedMotion = false, fontFamily = 'serif', onFail = () => {}, onEvent = () => ({ ok: false }), onHover = () => {}, onBook = () => {} } = {}) {
+  constructor(canvas, { templates, reducedMotion = false, fontFamily = 'serif', onFail = () => {}, onEvent = () => ({ ok: false }), onHover = () => {}, onBook = () => {}, onExport = () => {} } = {}) {
     this.canvas = canvas;
     this.templates = templates;
     this.reducedMotion = reducedMotion;
@@ -171,6 +200,13 @@ export class WorkshopScene {
     this.onEvent = onEvent;
     this.onHoverInfo = onHover;
     this.onBook = onBook;
+    this.onExport = onExport;
+    this.closedIds = [];
+    this.viewX = 0; // desplazamiento lateral de la cámara (móvil)
+    this.panX = 0; // lo que el usuario ha deslizado la mesa
+    this.narrow = false;
+    this.candleBurn = 0;
+    this.jiggleUntil = 0;
     this.disposed = false;
     this.raf = 0;
     this.tweens = [];
@@ -231,6 +267,8 @@ export class WorkshopScene {
     this.buildLights();
     this.buildTable();
     this.buildRitual();
+    this.buildClosing();
+    this.interaction.background = (e, p) => this.backgroundGesture(e, p);
 
     this.onVisibility = () => {
       if (document.hidden) this.stop();
@@ -477,6 +515,10 @@ export class WorkshopScene {
     this.stubCandle = this.place('candle', 1.16, 0.02);
     this.stubCandle.updateMatrixWorld(true);
     this.addFlame(this.stubCandle, WICKS.candle[0], { light: true, power: 0.5 });
+    // La vela suelta se consume con los saltos de tiempo
+    this.stubFlame = this.flames[this.flames.length - 1];
+    this.stubFlame.baseY = this.stubFlame.flame.position.y;
+    this.stubHeight = this.stubFlame.baseY - this.stubCandle.position.y;
 
     // Camino de mesa del color del tema, bajo el soporte
     const front = (this.tableFront ?? 0.55) + 0.003;
@@ -553,7 +595,8 @@ export class WorkshopScene {
       glow: standGlow,
       accepts: (dragId) =>
         ((dragId.startsWith('shelf:') || dragId.startsWith('book:')) && [STATES.IDLE, STATES.PLACED].includes(this.ritual.state)) ||
-        (dragId === 'scroll' && this.ritual.state === STATES.COMPONENTS),
+        (dragId === 'scroll' && this.ritual.state === STATES.COMPONENTS) ||
+        (dragId.startsWith('project:') && this.ritual.state === STATES.IDLE),
     });
 
     // Tintero (la pluma se moja ahí)
@@ -644,6 +687,12 @@ export class WorkshopScene {
 
     // El libro y el reloj se abren con un clic
     this.interaction.addClick('book', { objects: () => [this.book].filter(Boolean), label: 'Formula book', onClick: () => this.onBook() });
+    this.interaction.addClick('hourglass', {
+      objects: () => [this.hourglass],
+      label: 'Turn the hourglass to let time pass',
+      enabled: () => this.ritual.state === STATES.IDLE,
+      onClick: () => this.turnHourglass(),
+    });
     void accent;
   }
 
@@ -654,6 +703,7 @@ export class WorkshopScene {
    */
   setData(data) {
     this.data = { ...this.data, ...data };
+    if (data.closedIds) this.closedIds = data.closedIds;
     this.syncShelfLow();
     this.syncShelfHigh();
     this.syncGems();
@@ -688,6 +738,7 @@ export class WorkshopScene {
         if (!object) return;
         object.rotation.y = kind === 'long' ? 0.9 : 0;
         if (kind === 'long') object.children[0].rotation.z = -0.35; // armas largas, apoyadas inclinadas
+        this.addGrip(object, new THREE.SphereGeometry(0.06, 8, 6), v3(0, 0.05, 0)); // los anillos son diminutos
         this.scene.add(object);
         entry = { object, kind, item: s };
         this.shelfLow.set(id, entry);
@@ -710,6 +761,8 @@ export class WorkshopScene {
     for (const [id, entry] of this.shelfHigh) {
       if (!ids.has(id)) {
         this.scene.remove(entry.object, entry.ring);
+        this.interaction.removeDraggable(`project:${id}`);
+        this.interaction.clicks.delete(`export:${id}`);
         this.shelfHigh.delete(id);
       }
     }
@@ -721,18 +774,35 @@ export class WorkshopScene {
         const object = this.sized(modelId, SHELF_SIZE[kind], kind === 'ring' ? 'upright-facing' : 'upright');
         if (!object) return;
         if (kind === 'long') object.children[0].rotation.z = -0.35;
+        this.addGrip(object, new THREE.SphereGeometry(0.06, 8, 6), v3(0, 0.05, 0));
         const ring = this.ownTree(makeRuneRing(0.034, 0.05, '#f3d38a'));
         ring.userData.mat.uniforms.uBase.value = 0.35;
         this.scene.add(object, ring);
-        entry = { object, ring, shown: 0 };
+        entry = { object, ring, shown: 0, project: p };
         this.shelfHigh.set(p.id, entry);
+        // Terminado y sin cerrar: se baja al soporte para el ritual de cierre
+        this.interaction.addDraggable(`project:${p.id}`, object, {
+          label: `${p.name}: finished! Bring it to the stand`,
+          enabled: () => this.ritual.state === STATES.IDLE && entry.object.visible && readyToClose(entry.project, this.closedIds),
+          homeY: home.y,
+          lift: 0.14,
+        });
+        // Ya cerrado: un clic lo saca para Foundry
+        this.interaction.addClick(`export:${p.id}`, {
+          objects: () => [entry.object],
+          label: `${p.name}: export to Foundry`,
+          enabled: () => this.ritual.state === STATES.IDLE && entry.project.status === 'done' && this.closedIds.includes(entry.project.id),
+          onClick: () => this.onExport(entry.project.id),
+        });
         if (this.pendingArrival) {
           // Recién sellado: aparece con un destello
           this.fx.burst(home.clone().setY(home.y + 0.05), { count: 30, speed: 0.15, size: 0.01 });
           this.pendingArrival = false;
         }
       }
-      entry.object.position.copy(home);
+      entry.project = p;
+      this.interaction.setHome(`project:${p.id}`, home);
+      if (this.interaction.drag?.id !== `project:${p.id}`) entry.object.position.copy(home);
       entry.ring.position.copy(home).setY(home.y + 0.002);
       const target = p.progress ?? 0;
       if (Math.abs(target - entry.shown) > 0.001) {
@@ -742,6 +812,27 @@ export class WorkshopScene {
       }
       entry.ring.userData.mat.uniforms.uGlow.value = p.status === 'done' ? 1 : 0;
     });
+    this.scheduleJiggle();
+  }
+
+  /** Proyectos terminados que esperan su ritual de cierre. */
+  readyEntries() {
+    return [...this.shelfHigh.values()].filter((e) => e.object.visible && readyToClose(e.project, this.closedIds));
+  }
+
+  /** Lo terminado tiembla en la estantería de vez en cuando (sin tener el bucle despierto entre medias). */
+  scheduleJiggle() {
+    if (this.reducedMotion || this.jiggleTimer || this.disposed) return;
+    if (!this.readyEntries().length) return;
+    this.jiggleTimer = setTimeout(() => {
+      this.jiggleTimer = null;
+      if (this.disposed) return;
+      if (this.ritual.state === STATES.IDLE && !document.hidden) {
+        this.jiggleUntil = performance.now() + 650;
+        this.requestRender();
+      }
+      this.scheduleJiggle();
+    }, 3600);
   }
 
   syncGems() {
@@ -799,10 +890,16 @@ export class WorkshopScene {
           : info.kind === 'hold'
             ? info.id === 'write'
               ? this.scroll
-              : this.hero
+              : this.hero ?? this.stand
             : info.id === 'book'
               ? this.book
-              : null;
+              : info.id === 'hourglass'
+                ? this.hourglass
+                : info.id === 'seal'
+                  ? this.seal
+                  : info.id.startsWith('export:')
+                    ? this.shelfHigh.get(info.id.slice(7))?.object
+                    : null;
       this.setHighlight(target, 1);
     }
     this.onHoverInfo(info);
@@ -820,6 +917,15 @@ export class WorkshopScene {
       return true;
     }
     if (dragId.startsWith('book:') && zoneId === 'stand') return this.emit({ type: 'PLACE_ITEM', itemId: dragId.slice(5) }).ok;
+    if (dragId.startsWith('project:') && zoneId === 'stand') {
+      const entry = this.shelfHigh.get(dragId.slice(8));
+      if (!entry) return false;
+      const res = this.emit({ type: 'PLACE_FINISHED', project: entry.project });
+      if (!res.ok) return false;
+      entry.object.visible = false;
+      entry.object.position.copy(this.interaction.draggables.get(dragId).home);
+      return true;
+    }
     if (dragId === 'quill' && zoneId === 'inkwell') return this.emit({ type: 'DIP_QUILL' }).ok;
     if (dragId === 'coins' && zoneId === 'bowl') return this.emit({ type: 'PAY_GOLD' }).ok;
     if (dragId === 'scroll' && zoneId === 'stand') return this.emit({ type: 'SCROLL_ON_ITEM' }).ok;
@@ -881,17 +987,24 @@ export class WorkshopScene {
     const was = prev.state;
     const now = ritual.state;
 
-    // Objeto en el soporte
-    const key = START.includes(now) ? (ritual.draft.category === 'tattoo' ? 'tattoo' : ritual.draft.baseItem?._id ?? null) : null;
+    // Objeto en el soporte: el del borrador, o el proyecto terminado del ritual de cierre
+    const closing = CLOSE.includes(now) && ritual.project;
+    const key = START.includes(now) ? (ritual.draft.category === 'tattoo' ? 'tattoo' : ritual.draft.baseItem?._id ?? null) : closing ? `project:${ritual.project.id}` : null;
     if (key !== this.heroKey) {
       if (was === STATES.CHANNEL && now === STATES.IDLE) this.playSeal();
-      else this.swapHero(key, ritual.draft);
+      else if (was === STATES.FINISHED && now === STATES.IDLE) this.playReturn(prev.project);
+      else this.swapHero(key, closing ? { baseItem: ritual.project.baseItem, category: ritual.project.category } : ritual.draft);
     }
+    if (was === STATES.CLOSING && now === STATES.FINISHED) this.playFinish();
     // Lo que está en el soporte no está en la estantería
     for (const [id, entry] of this.shelfLow) entry.object.visible = id.slice(6) !== key;
+    for (const [id, entry] of this.shelfHigh) entry.object.visible = `project:${id}` !== key;
+    if (now !== was || ritual.paid !== prev.paid || ritual.draft.minorProperties?.length !== prev.draft.minorProperties?.length) this.panX = 0; // cada paso recoloca la cámara (móvil)
 
     this.syncRitualObjects(true, prev);
     if (was !== now && this.interaction.holds.get('channel')) this.interaction.resetHold('channel');
+    if (was !== now) this.interaction.resetHold('close');
+    this.syncClosing(was, now);
     this.wake();
   }
 
@@ -953,7 +1066,7 @@ export class WorkshopScene {
       this.runeRing.visible = false;
       this.magic.intensity = 0;
     }
-    if (s !== STATES.CHANNEL && !this.burning) this.runeRing.visible = false;
+    if (s !== STATES.CHANNEL && !CLOSE.includes(s) && !this.burning && !this.finishing) this.runeRing.visible = false;
 
     // Pluma
     if (s === STATES.DRY && was !== STATES.DRY) this.quillPose('rest', !animate);
@@ -1102,6 +1215,310 @@ export class WorkshopScene {
     });
   }
 
+  // ---- Ritual de cierre ---------------------------------------------------------------------------------
+
+  buildClosing() {
+    // Los 4 nodos de la runa, sobre el círculo de tiza, y su guía en tiza tenue
+    this.runeNodes = RUNE.map(([dx, dz]) => {
+      const pos = onTable([AT.stand[0] + dx, AT.stand[1] + dz], 0.0095);
+      const glow = this.ownTree(makeGlowDisc(0.045, '#f3d38a'));
+      glow.position.copy(pos);
+      glow.material.opacity = 0;
+      this.scene.add(glow);
+      return { pos, glow };
+    });
+    const W = 0.66;
+    const D = 0.5;
+    const tex = this.own(
+      canvasTexture(528, 400, (ctx, w, h) => {
+        const px = ([dx, dz]) => [((dx + W / 2) / W) * w, ((dz - 0.015 + D / 2) / D) * h];
+        // Solo los nodos numerados: el camino entre ellos lo enseña un rastro de luz (ver runeTrail)
+        ctx.strokeStyle = 'rgba(243, 211, 138, 0.85)';
+        ctx.fillStyle = 'rgba(243, 211, 138, 0.95)';
+        ctx.font = 'bold 30px serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        RUNE.forEach((p, i) => {
+          const [x, y] = px(p);
+          ctx.beginPath();
+          ctx.arc(x, y, 22, 0, Math.PI * 2);
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.fillText(String(i + 1), x, y + 1);
+        });
+      }),
+    );
+    this.runeGuide = new THREE.Mesh(
+      this.own(new THREE.PlaneGeometry(W, D)),
+      this.own(new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false })),
+    );
+    this.runeGuide.rotation.x = -Math.PI / 2;
+    this.runeGuide.position.copy(onTable([AT.stand[0], AT.stand[1] + 0.015], 0.009));
+    this.runeGuide.visible = false;
+    this.scene.add(this.runeGuide);
+    this.traceK = 0;
+
+    // Mantener pulsado sobre el objeto también enciende la runa
+    this.interaction.addHold('close', {
+      objects: () => [this.stand, this.hero].filter(Boolean),
+      label: 'Hold to light the rune, or trace it on the circle',
+      enabled: () => this.ritual.state === STATES.CLOSING,
+      duration: 1.5,
+      decay: 0.5,
+      onProgress: (p, pressed) => {
+        this.runeRing.userData.mat.uniforms.uProgress.value = Math.max(p, this.traceK / RUNE.length);
+        this.magic.intensity = p * 2.2;
+        if (pressed && Math.random() < 0.3) this.fx.burst(this.heroTop(), { count: 2, speed: 0.08, up: 0.25, size: 0.008, life: 0.8 });
+      },
+      onComplete: () => this.emit({ type: 'HOLD_FULL' }),
+    });
+
+    // Sello de lacre con el ojo: al pulsarlo, el objeto queda sellado para Foundry
+    this.seal = this.ownTree(makeWaxSeal());
+    this.sealHome = onTable([0.31, 0.42]);
+    this.seal.position.copy(this.sealHome);
+    this.seal.visible = false;
+    this.addGrip(this.seal, new THREE.CylinderGeometry(0.045, 0.045, 0.1, 10), v3(0, 0.05, 0));
+    this.scene.add(this.seal);
+    this.interaction.addClick('seal', {
+      objects: () => [this.seal],
+      label: 'Press the seal: ready for Foundry',
+      enabled: () => this.ritual.state === STATES.FINISHED && !this.stamping,
+      onClick: () => this.stampSeal(),
+    });
+  }
+
+  /** Nodos, guía, anillo y sello según el paso del cierre. */
+  syncClosing(was, now) {
+    if (now === STATES.CLOSING && was !== STATES.CLOSING) {
+      this.traceK = 0;
+      this.runeRing.visible = true;
+      this.runeRing.userData.mat.uniforms.uProgress.value = 0;
+      this.runeRing.userData.mat.uniforms.uGlow.value = 0;
+      this.runeGuide.visible = true;
+      const m = this.runeGuide.material;
+      this.tween(this.reducedMotion ? 1 : 500, (t) => (m.opacity = 0.7 * t));
+      this.lightNodes();
+      this.runeTrail();
+    }
+    if (now !== STATES.CLOSING) {
+      this.runeGuide.visible = false;
+      this.runeGuide.material.opacity = 0;
+      if (!this.finishing) for (const n of this.runeNodes) n.glow.material.opacity = 0;
+    }
+    if (now === STATES.FINISHED && was !== STATES.FINISHED) {
+      this.seal.visible = true;
+      this.seal.position.copy(this.sealHome);
+      if (!this.reducedMotion) {
+        this.seal.scale.setScalar(0.01);
+        this.after(900, () => this.tween(420, (t) => this.seal.scale.setScalar(Math.max(0.01, easeOutBack(t)))));
+      }
+    }
+    if (now !== STATES.FINISHED && !this.stamping) this.seal.visible = false;
+  }
+
+  /** Mientras toca trazar, un rastro de luz va del nodo que toca al siguiente (cada poco, sin bucle continuo). */
+  runeTrail() {
+    if (this.trailTimer || this.disposed || this.reducedMotion) return;
+    this.trailTimer = setTimeout(() => {
+      this.trailTimer = null;
+      if (this.disposed || this.ritual.state !== STATES.CLOSING) return;
+      const k = Math.min(this.traceK, RUNE.length - 2);
+      const a = this.runeNodes[k].pos.clone().setY(TABLE_Y + 0.03);
+      const b = this.runeNodes[k + 1].pos.clone().setY(TABLE_Y + 0.03);
+      if (!document.hidden) this.fx.rise(a, b, { count: 16, size: 0.011, life: 1.1, spread: 0.012 });
+      this.requestRender();
+      this.runeTrail();
+    }, 1300);
+  }
+
+  lightNodes() {
+    this.runeNodes.forEach((n, i) => (n.glow.material.opacity = i < this.traceK ? 0.95 : i === this.traceK ? 0.6 : 0.22));
+    this.runeRing.userData.mat.uniforms.uProgress.value = this.traceK / RUNE.length;
+    this.requestRender();
+  }
+
+  /** Gesto sobre la mesa vacía: trazar la runa (cierre) o, en el móvil, deslizar la mesa. */
+  backgroundGesture(e, p) {
+    if (this.ritual.state === STATES.CLOSING) {
+      this.traceK = 0;
+      this.lightNodes();
+      this.traceAt(p);
+      return { move: (_e, q) => this.traceAt(q), up: () => this.endTrace() };
+    }
+    if (this.narrow && e) {
+      const startX = e.clientX;
+      const startPan = this.panX;
+      const w = this.canvas.clientWidth || 1;
+      return {
+        move: (ev) => {
+          this.panX = Math.max(-1, Math.min(1, startPan - ((ev.clientX - startX) / w) * 1.3));
+          this.wake();
+        },
+      };
+    }
+    return null;
+  }
+
+  traceAt(p) {
+    if (!p || this.ritual.state !== STATES.CLOSING) return;
+    const now = performance.now();
+    if (now - (this.lastTraceFx ?? 0) > 40) {
+      this.lastTraceFx = now;
+      this.fx.burst(p.clone().setY(TABLE_Y + 0.02), { count: 2, speed: 0.03, up: 0.08, size: 0.007, life: 0.6 });
+    }
+    const node = this.runeNodes[this.traceK];
+    if (!node || Math.hypot(p.x - node.pos.x, p.z - node.pos.z) > TRACE_TOL) return;
+    this.traceK++;
+    this.fx.burst(node.pos.clone().setY(TABLE_Y + 0.02), { count: 16, speed: 0.12, size: 0.009 });
+    this.lightNodes();
+    if (this.traceK >= RUNE.length) this.emit({ type: 'RUNE_TRACED' });
+  }
+
+  /** Al soltar a medias, la runa se apaga y se puede volver a empezar (sin castigo). */
+  endTrace() {
+    if (this.ritual.state !== STATES.CLOSING || this.traceK >= RUNE.length) return;
+    this.traceK = 0;
+    this.lightNodes();
+  }
+
+  /** La runa se enciende: el objeto se eleva entre runas y queda terminado. */
+  playFinish() {
+    const hero = this.hero;
+    const ring = this.runeRing.userData.mat.uniforms;
+    this.finishing = true;
+    this.runeRing.visible = true;
+    ring.uProgress.value = 1;
+    ring.uGlow.value = 1;
+    for (const n of this.runeNodes) n.glow.material.opacity = 1;
+    this.magic.intensity = 2.8;
+    const center = this.heroTop();
+    this.fx.swirl(center.clone().setY(center.y - 0.04), { count: 80, radius: 0.22 });
+    this.fx.burst(center, { count: 50, speed: 0.35, up: 0.4 });
+    this.shake = 0.12;
+    const fast = this.reducedMotion;
+    const from = hero?.position.clone();
+    const to = from?.clone().add(v3(0, 0.1, 0));
+    this.tween(fast ? 1 : 1200, (t) => {
+      if (hero) {
+        hero.position.lerpVectors(from, to, easeOut(t));
+        if (!fast) hero.rotation.y += 0.02 * (1 - t);
+      }
+      this.magic.intensity = lerp(2.8, 1.2, t);
+      ring.uGlow.value = 1 - t * 0.4;
+    }, () => {
+      this.finishing = false;
+      for (const n of this.runeNodes) n.glow.material.opacity = 0;
+    });
+  }
+
+  /** El sello baja sobre el objeto, que queda guardado en él; después se abre el export a Foundry. */
+  stampSeal() {
+    if (this.ritual.state !== STATES.FINISHED || this.stamping) return;
+    this.stamping = true;
+    const seal = this.seal;
+    seal.visible = true;
+    seal.scale.setScalar(1);
+    const from = seal.position.clone();
+    const target = this.heroTop().add(v3(0, 0.05, 0));
+    const fast = this.reducedMotion;
+    this.tween(fast ? 1 : 420, (t) => {
+      seal.position.lerpVectors(from, target, easeInOut(t));
+      seal.position.y += Math.sin(t * Math.PI) * 0.12;
+    }, () => {
+      this.fx.burst(target, { count: 40, color: '#e0566c', speed: 0.3, size: 0.01 });
+      this.fx.burst(target, { count: 30, speed: 0.25, size: 0.009 });
+      this.shake = 0.15;
+      const hero = this.hero;
+      const h0 = hero?.scale.x ?? 1;
+      this.tween(fast ? 1 : 380, (t) => {
+        const k = Math.max(0.001, 1 - easeInOut(t));
+        seal.scale.setScalar(k);
+        hero?.scale.setScalar(h0 * k);
+      }, () => {
+        this.stamping = false;
+        seal.visible = false;
+        seal.scale.setScalar(1);
+        seal.position.copy(this.sealHome);
+        this.emit({ type: 'STAMP_SEAL' });
+      });
+    });
+  }
+
+  /** Fin del cierre (sellado o cancelado): el objeto vuelve a la estantería de arriba. */
+  playReturn(project) {
+    const hero = this.hero;
+    this.hero = null;
+    this.heroKey = null;
+    if (hero) {
+      const s0 = hero.scale.x;
+      this.tween(this.reducedMotion ? 1 : 300, (t) => hero.scale.setScalar(Math.max(0.001, s0 * (1 - t))), () => this.scene.remove(hero));
+    }
+    const entry = project && this.shelfHigh.get(project.id);
+    if (entry) this.fx.burst(entry.object.position.clone().setY(entry.object.position.y + 0.05), { count: 24, speed: 0.12, size: 0.009 });
+    this.magic.intensity = 0;
+    this.runeRing.visible = false;
+    this.runeRing.userData.mat.uniforms.uGlow.value = 0;
+  }
+
+  // ---- El tiempo: reloj de arena, vela y luz ------------------------------------------------------------
+
+  /** Girar el reloj (clic, o el botón "Time skip"): abre el reparto de días. */
+  turnHourglass() {
+    if (this.turning) return;
+    const res = this.emit({ type: 'TURN_HOURGLASS' });
+    if (!res.ok) return;
+    this.turning = true;
+    const pivot = this.hourglass.userData.pivot;
+    const y0 = onTable(AT.hourglass).y;
+    this.tween(this.reducedMotion ? 1 : 750, (t) => {
+      pivot.rotation.z = Math.PI * easeInOut(t);
+      this.hourglass.position.y = y0 + Math.sin(t * Math.PI) * 0.04;
+    }, () => {
+      // Girado del todo se ve igual que derecho con la arena arriba
+      pivot.rotation.z = 0;
+      this.hourglass.position.y = y0;
+      setSand(this.hourglass, 0);
+      this.turning = false;
+    });
+  }
+
+  /** Pasan los días: cae la arena, la vela se consume y la ventana pasa por la noche. */
+  playTimeskip(days) {
+    const fast = this.reducedMotion;
+    const ms = fast ? 1 : 2600;
+    this.tween(ms, (t) => setSand(this.hourglass, t));
+    const from = this.candleBurn;
+    const to = Math.min(0.6, from + Math.max(0.05, days * 0.02));
+    this.candleBurn = to;
+    this.tween(ms, (t) => this.setCandleBurn(lerp(from, to, easeInOut(t))));
+    const win = this.windowLight;
+    this.windowDay ??= { color: win.color.clone(), intensity: win.intensity };
+    const day = this.windowDay;
+    const night = new THREE.Color(0x2b3d8f);
+    if (fast) return;
+    this.tween(ms, (t) => {
+      const n = Math.sin(t * Math.PI);
+      win.intensity = lerp(day.intensity, day.intensity * 0.12, n);
+      win.color.copy(day.color).lerp(night, n);
+      this.renderer.shadowMap.needsUpdate = true;
+    }, () => {
+      win.intensity = day.intensity;
+      win.color.copy(day.color);
+    });
+  }
+
+  setCandleBurn(b) {
+    this.stubCandle.scale.y = 1 - b;
+    const f = this.stubFlame;
+    if (!f) return;
+    const y = f.baseY - b * this.stubHeight;
+    f.flame.position.y = y;
+    f.glow.position.y = y;
+    if (f.lamp) f.lamp.position.y = y + 0.05;
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
   // ---- Pluma y escritura ----------------------------------------------------------------------------------
 
   /** Coloca la pluma: en el tintero, apoyada en la mesa o lista para escribir sobre el pergamino. */
@@ -1189,9 +1606,10 @@ export class WorkshopScene {
     // y la cámara sube un poco para ver el soporte desde arriba.
     const aspect = w / h;
     const narrow = aspect < 0.9;
+    this.narrow = narrow;
     const hfov = 44;
     this.camera.fov = narrow ? Math.min(56, (2 * Math.atan(Math.tan(((hfov / 2) * Math.PI) / 180) / aspect) * 180) / Math.PI) : 34;
-    this.cameraBase.set(0, narrow ? 2.45 : 2.25, narrow ? 1.95 : 2.0);
+    this.cameraBase.set(0, narrow ? 2.65 : 2.25, narrow ? 1.75 : 2.0);
     this.camera.updateProjectionMatrix();
     this.fx.setViewportHeight(h * dpr);
     this.requestRender();
@@ -1255,8 +1673,31 @@ export class WorkshopScene {
     this.moving = Math.abs(this.look.x - px) + Math.abs(this.look.y - py) > 0.002;
     busy ||= this.moving;
     const pl = this.reducedMotion ? 0 : 1;
-    this.camera.position.set(this.cameraBase.x + this.look.x * 0.12 * pl + shake, this.cameraBase.y - this.look.y * 0.06 * pl, this.cameraBase.z);
+    // Móvil: la cámara va a la zona del paso (o a la del destino de lo que se lleva), más lo deslizado
+    // (con el dedo, al coger algo la cámara va a su destino; con ratón no se mueve mientras se arrastra)
+    const drag = this.interaction.drag?.touch ? this.interaction.drag.id : null;
+    const focus = this.narrow ? (drag ? focusForDrag(drag) : focusForRitual(this.ritual)) + this.panX : 0;
+    const want = Math.max(-1, Math.min(1, focus));
+    this.viewWant = want;
+    const kx = this.reducedMotion ? 1 : Math.min(1, dt * 4);
+    this.viewX = lerp(this.viewX, want, kx);
+    if (Math.abs(this.viewX - want) > 0.001) busy = true;
+    else this.viewX = want;
+    this.cameraTarget.x = this.viewX;
+    this.camera.position.set(this.viewX + this.cameraBase.x + this.look.x * 0.12 * pl + shake, this.cameraBase.y - this.look.y * 0.06 * pl, this.cameraBase.z);
     this.camera.lookAt(this.cameraTarget);
+
+    // Lo terminado tiembla en la estantería
+    if (now < this.jiggleUntil) {
+      const env = Math.sin(((this.jiggleUntil - now) / 650) * Math.PI);
+      for (const e of this.readyEntries()) e.object.rotation.z = Math.sin(now / 24) * 0.09 * env;
+      this.renderer.shadowMap.needsUpdate = true;
+      busy = true;
+    } else if (this.jiggled !== false) {
+      for (const e of this.shelfHigh.values()) e.object.rotation.z = 0;
+      this.jiggled = false;
+    }
+    if (now < this.jiggleUntil) this.jiggled = true;
 
     // Velas
     const flickering = now < this.flickerUntil;
@@ -1291,6 +1732,8 @@ export class WorkshopScene {
 
   dispose() {
     this.disposed = true;
+    clearTimeout(this.jiggleTimer);
+    clearTimeout(this.trailTimer);
     this.stop();
     this.interaction.dispose();
     this.fx.dispose();

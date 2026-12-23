@@ -204,11 +204,17 @@ export function step(ritual, event, ctx = {}) {
 /**
  * Qué toca ahora: la línea de ayuda de abajo y el evento del botón que hace ese paso sin gestos.
  * `button.event` es null cuando el paso necesita elegir algo (se hace en el libro).
+ * `ctx.readyProject`: un proyecto terminado que espera su ritual de cierre (tiembla en la estantería).
  */
-export function nextHint(ritual) {
+export function nextHint(ritual, ctx = {}) {
   const d = ritual.draft;
   switch (ritual.state) {
     case STATES.IDLE:
+      if (ctx.readyProject)
+        return {
+          text: `${ctx.readyProject.name} trembles on the top shelf: bring it to the stand`,
+          button: { label: 'Bring it down', event: { type: 'PLACE_FINISHED', project: ctx.readyProject } },
+        };
       return { text: 'Bring an item from the shelf or the book to the stand', button: null };
     case STATES.PLACED:
       return { text: 'Open a formula in the book, or write the effect', button: null };

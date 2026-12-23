@@ -38,6 +38,9 @@ export class Interaction {
     this.hovered = null;
     this.down = null;
     this.enabled = true;
+    // Gesto sobre la mesa vacía (trazar la runa, deslizar la mesa en el móvil): lo decide quien lo registra
+    this.background = null; // (e, point) => { move(e, point), up(e) } | null
+    this.gesture = null;
 
     this.onPointerDown = (e) => this.pointerDown(e);
     this.onPointerMove = (e) => this.pointerMove(e);
@@ -134,7 +137,14 @@ export class Interaction {
     // Táctil: si ya hay algo cogido, este toque es para soltarlo
     if (this.drag?.touch) return;
     const hit = this.pick();
-    if (!hit) return;
+    if (!hit) {
+      const g = this.background?.(e, this.planePoint(this.planeY));
+      if (g) {
+        this.gesture = g;
+        this.canvas.setPointerCapture?.(e.pointerId);
+      }
+      return;
+    }
     if (hit.kind === 'drag') {
       if (touch) {
         this.down.pickTap = hit.id; // se coge al levantar el dedo (si fue un toque)
@@ -166,6 +176,11 @@ export class Interaction {
     if (!this.enabled) return;
     this.setPointer(e);
     this.lastPointer = { clientX: e.clientX, clientY: e.clientY, target: e.target };
+    if (this.gesture) {
+      this.gesture.move?.(e, this.planePoint(this.planeY));
+      this.onChange();
+      return;
+    }
     if (this.drag && !this.drag.touch) {
       const d = this.draggables.get(this.drag.id);
       const p = this.planePoint(d.homeY + d.lift);
@@ -185,6 +200,14 @@ export class Interaction {
   }
 
   pointerUp(e) {
+    if (this.gesture) {
+      const g = this.gesture;
+      this.gesture = null;
+      this.down = null;
+      g.up?.(e);
+      this.onChange();
+      return;
+    }
     if (!this.down && !this.drag && !this.hold) return;
     const down = this.down;
     this.down = null;
@@ -247,6 +270,10 @@ export class Interaction {
 
   /** Cancela lo que esté cogido (Escape, cambio de paso) y lo devuelve a su sitio. */
   cancel() {
+    if (this.gesture) {
+      this.gesture.up?.(null);
+      this.gesture = null;
+    }
     if (this.drag) this.release(null);
     if (this.hold) this.hold.pressed = false;
   }
