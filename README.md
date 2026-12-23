@@ -163,6 +163,24 @@ En **todas las fichas con conjuros** aparece la pestaña **Spellbook**, justo de
 
 En el PHB 2024 el Illusionist no copia más barato: a cambio recibe conjuros de ilusión gratis.
 
+## Temas por ficha
+
+Cada ficha puede llevar su propio aspecto. Va detrás del ajuste **Character themes** (⚙), **apagado por defecto**: mientras esté apagado, todo se ve con el estilo clásico aunque la ficha tenga un tema elegido. Se activa en cada dispositivo.
+
+- **Elegir el tema:** ⚙ → *Character themes* → **Choose this sheet's theme…**. Cada tema se ve en miniatura y, al pasar el ratón por encima, se previsualiza en la ficha. Se guarda **con la ficha** (en Supabase, o en el navegador sin Supabase), así que la sigue en cualquier dispositivo.
+- **Los temas** se llaman por su estética, no por el personaje:
+  - *Classic*: el de siempre.
+  - *Arcane*: tarot, cosmos y folk horror. Estrellas que titilan, velas, el ojo, un hilo rojo cosido, un sello de lacre y polvo de estrellas tras el cursor.
+  - *Twin*: tragedia vistani en carmesí y plata, con telones, máscaras e hilo de plata.
+  - *Forge*: forja enana. Hierro, cobre, placas remachadas y brasas que suben.
+  - *Seasons*: los espíritus de las estaciones (pétalos, sol, hojas o nieve). Puede **seguir la estación real** o fijar una.
+  - *Hearth*: hogar y cocina. Madera, crema, salvia, espigas y una lumbre que respira.
+  - *Grave*: no-muerte y ceniza. Gris ceniza, verde espectral, hueso, grietas y niebla baja.
+  - *Regal*: el estilo High Fantasy (estandartes, oro y Cinzel). Sus fuentes solo se descargan si alguien lo elige.
+- **Dados:** toman el color del tema. En el selector, **Dice** permite elegir otro o uno propio; si es muy claro se oscurece solo para que los números se lean.
+- **Efectos:** *Theme effects* los apaga todos; *Ambient background* y *Cursor trail*, uno a uno. Con "reducir movimiento" del sistema no hay ninguno, el rastro del cursor no sale en pantallas táctiles y todo se pausa con la pestaña oculta.
+- **Para añadir o cambiar un tema:** los colores están en [src/lib/app/themes.js](src/lib/app/themes.js) (un test comprueba el contraste AA de cada uno en claro y oscuro) y los adornos en `src/themes/<id>.css`, que solo se descarga al usarse.
+
 ## Perfiles y base de datos (Supabase)
 
 Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador entra con **el nombre de su personaje** y **el código del grupo**, y sus fichas, retratos, estados simulados y notas se guardan en ese perfil, accesibles desde cualquier dispositivo.
@@ -191,6 +209,7 @@ La clave publishable es pública por diseño (va en el navegador). **Nunca** pon
 
 Ejecuta en orden, en el SQL Editor, las migraciones de [`supabase/migrations/`](supabase/migrations/) que no hayas aplicado. **No borran datos.**
 
+- [`005_appearance.sql`](supabase/migrations/005_appearance.sql): el tema de cada ficha (columna `appearance` y la función `update_appearance`). Ver [Temas por ficha](#temas-por-ficha).
 - [`004_enchanting.sql`](supabase/migrations/004_enchanting.sql): el taller de encantamiento (proyectos y libro de fórmulas). Ver [Dar el taller a un perfil](#dar-el-taller-a-un-perfil).
 - [`003_tarot.sql`](supabase/migrations/003_tarot.sql): la Baraja de Muchas Cosas (permisos por perfil, historial de lecturas y límite de interpretaciones). Ver [Activar la baraja](#activar-la-baraja-para-un-perfil).
 - [`002_private_access.sql`](supabase/migrations/002_private_access.sql): cierra las tablas, crea las funciones con código del grupo y permite varias fichas por personaje. Pasa a la tabla privada los perfiles que ya tienen fichas. Justo después ejecuta tu `setup-secrets.sql` (paso 3 de arriba) para poner el código y el resto de perfiles: hasta entonces nadie puede entrar.

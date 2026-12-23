@@ -58,6 +58,10 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `35df6e4` | Taller 3: pestaña Workshop (proyectos, nuevo proyecto, time skip, fórmulas, celebración) |
 | `d7cd007` | Taller 4: Export to Foundry |
 | `62c8679` | Grimorio: pestaña Spellbook y mesa de copista |
+| `ca76443` | Taller: propiedades menores oficiales de la DMG (tabla d20) |
+| `90d0c6d` | Temas 1: registro, tema guardado con la ficha (migración 005), selector y capas de efectos |
+| `b1b476f` | Temas 2: adornos y fondos animados de cada tema, y Regal portado como tema |
+| `c9654ab` | Temas 3: dados con el color del tema o uno propio |
 
 ## Decisiones y por qué
 
@@ -215,6 +219,21 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
   - el Illusionist de 2024 no tiene descuento: su *Illusion Savant* da conjuros gratis. Esto se comprobó en un wiki de fans, no en una fuente oficial.
 - **Lista de pendientes de copiar:** se guarda en `localStorage` por ficha. Es una comodidad del dispositivo, como se propuso en el plan.
 
+### Temas por ficha (2026-12-23)
+- **Detrás de un interruptor, apagado por defecto.** El usuario aprobó el plan con "que sea un toggle que no sea el default". El ajuste `skins` (*Character themes*) es de cada dispositivo; si está apagado, todo se ve clásico aunque la ficha tenga tema.
+- **Sin nombres de personaje.** Los temas se llaman por su estética (arcane, twin, forge, seasons, hearth, grave, regal) y cada jugador elige el suyo. El reparto pensado para el grupo está en `PROMPT-temas-personaje.md` (ignorado por git) y **no se escribe en el repo**.
+- **El tema va con la ficha:** `characters.appearance` (jsonb `{ skin, variant?, dice? }`, migración 005, función `update_appearance` con código y dueño). Sin Supabase se guarda en `localStorage` (`appearance:<id>`). Al cargar otra versión del personaje con *Keep both* se hereda, igual que el retrato.
+- **Cómo funciona:**
+  - [themes.js](src/lib/app/themes.js) define los tokens de color en claro y oscuro (y por estación), el color de los dados y los efectos;
+  - [useSkin](src/lib/app/appearance.js) pone `data-skin` y `data-skin-variant` en `<html>`, inyecta las variables y descarga `src/themes/<id>.css` con `import.meta.glob`;
+  - los adornos son SVG y CSS propios, siempre con el selector `:root[data-skin='…']`.
+- **Efectos:** [ThemeEffects](src/components/themes/ThemeEffects.jsx) pinta el fondo animado con pocas partículas CSS (estrellas 46, brasas 18, estaciones 16, niebla 3; la lumbre es solo luz) y un único canvas para el rastro del cursor (solo *arcane*, como mucho 36 partículas, nunca en táctil). Con "reducir movimiento" o *Theme effects* apagado no hay nada; con la pestaña oculta se pausa (clase `skin-paused`).
+- **Fondo de biblioteca:** cada tema lo mantiene (classic, regal), lo tiñe (arcane, twin, grave) o lo sustituye (forge, seasons, hearth).
+- **Regal** es el estilo de la rama `estilo-high-fantasy`, convertido en tema: [src/themes/regal.css](src/themes/regal.css), limitado a `[data-skin='regal']`. La rama sigue existiendo.
+- **Dados:** `diceColorFor` usa el color propio o el del tema, y `readableDice` lo oscurece hasta contraste 3 con los números blancos. Las salvaciones de muerte usan un tono más oscuro.
+- **Fallo cazado:** el selector llamaba a `onPreview(null)` en la limpieza de un efecto que dependía de funciones del padre, así que cada vista previa se borraba al volver a pintar. Ahora usa una ref; hay un test.
+- **Comprobado:** contraste AA en todos los temas (test); capturas a 320, 390, 1440 y 2560 px en claro y oscuro, sin scroll horizontal; con los temas apagados no hay `data-skin`; con "reducir movimiento" no hay capas de efectos.
+
 ### Vista previa en Discord
 - Imagen [public/og-image.jpg](public/og-image.jpg) (1200×630, unos 83 KB) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, con las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
 - Desde el 2026-12-12 el fondo es la biblioteca del modo oscuro (`public/bg/library-2560.webp`, tono girado 25°), con un degradado oscuro a la izquierda para el texto. El recorte va alineado a la derecha para **conservar la firma del artista**. Es JPEG porque con la ilustración un PNG pesaría demasiado; el cambio de nombre (antes `og-image.png`) además obliga a Discord a cargar la nueva.
@@ -259,12 +278,9 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
 - **Taller:** migración 004 y permiso 'enchanting' **aplicados el 2026-12-23**. El primer intento no se aplicó entero y hubo que repetirlo. Comprobado desde fuera: las tablas dan 401/42501, las RPC con código falso dan `invalid_access` y las funciones privadas no están expuestas. Falta que el usuario lo pruebe en la web con el perfil del mago.
-- **Pendiente:** un plan para los temas por personaje, según `PROMPT-temas-personaje.md` (ignorado por git), antes de escribir código.
-- **Baraja:**
-  - ejecutar `supabase/migrations/003_tarot.sql`;
-  - en `setup-secrets.sql`, una línea `profile_features` con `'tarot'` por cada perfil que deba verla (el vidente y el DM);
-  - para **Interpret**, poner `ANTHROPIC_API_KEY` como Secret en Vercel y redesplegar;
-  - probarlo en la web publicada; la función de Vercel no se ha podido probar contra Anthropic de verdad, solo con tests.
+- **Temas:** ejecutar `supabase/migrations/005_appearance.sql`. Sin ella, elegir tema en una ficha de Supabase da error al guardar (en el navegador sí funciona).
+- **Taller:** quedó por responder si el libro de fórmulas pasa a llamarse "Saved enchantments", con una frase que diga que es opcional, y si las *Quirks* se conectan a los proyectos.
+- **Baraja:** migración 003 y permisos aplicados. El usuario **no quiere pagar la API de Anthropic**: se usa *Copy prompt* en claude.ai, y *Interpret* queda oculto sin `ANTHROPIC_API_KEY`.
 - Fondo: confirmar si la imagen es propia o se tiene permiso del autor (para recortar o no su firma) y añadir el crédito del artista.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.
