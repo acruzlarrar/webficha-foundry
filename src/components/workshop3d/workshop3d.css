@@ -1,0 +1,149 @@
+/* Taller en 3D a pantalla completa, como la baraja: cabecera fina y el lienzo ocupa el resto. */
+.ws3d-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #f1dfc0;
+  background: #0d0907;
+  font-family: var(--font-body);
+  animation: ws3d-in 0.28s ease-out;
+}
+
+@keyframes ws3d-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ws3d-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: max(10px, env(safe-area-inset-top)) 16px 10px;
+  border-bottom: 1px solid rgba(201, 162, 78, 0.28);
+  background: rgba(20, 12, 8, 0.6);
+}
+
+.ws3d-panel__title {
+  margin: 0;
+  font-family: var(--font-name);
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #d9b46a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws3d-panel__title span {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1rem;
+  color: #cdb79a;
+}
+
+.ws3d-panel__close {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border: 1px solid rgba(201, 162, 78, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: #f1dfc0;
+  cursor: pointer;
+}
+
+.ws3d-panel__close:hover,
+.ws3d-panel__close:focus-visible {
+  background: rgba(201, 162, 78, 0.16);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(217, 180, 106, 0.6);
+}
+
+.ws3d {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.ws3d__stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 40% 60%, #2a1a12, #0d0907 75%);
+}
+
+.ws3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ws3d__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  color: #f1dfc0;
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+.ws3d__bar {
+  width: min(240px, 60vw);
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.ws3d__bar > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c9a24e, #f3d38a);
+  transition: width 0.2s;
+}
+
+.ws3d__samples {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 999px;
+  background: rgba(13, 9, 7, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.ws3d__fps {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #9fe29f;
+  font: 12px/1.4 ui-monospace, monospace;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws3d-panel {
+    animation: none;
+  }
+}

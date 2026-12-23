@@ -1072,3 +1072,20 @@
   line-height: 1.4;
   white-space: pre;
 }
+
+/* Botón del taller en 3D y pantalla de espera mientras se descarga (el resto de estilos va con el panel) */
+.ws3d-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: #0d0907;
+  color: #f1dfc0;
+  font-family: var(--font-display);
+  letter-spacing: 0.06em;
+}
+
+.wk-head__enter {
+  align-self: center;
+}

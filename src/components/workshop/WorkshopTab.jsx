@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import '../controls.css';
 import './workshop.css';
@@ -10,6 +10,11 @@ import ExportDialog from './ExportDialog.jsx';
 import { isActive } from '../../lib/enchant/projects.js';
 import { TOOL } from '../../lib/enchant/rules.js';
 import { enchanterTool, purseInGold, formatGold } from '../../lib/enchant/items.js';
+
+import { supports3D } from '../../lib/tarot/timing.js';
+
+// El taller en 3D (escena, modelos y Three.js) solo se descarga al abrirlo.
+const WorkshopPanel = lazy(() => import('../workshop3d/WorkshopPanel.jsx'));
 
 const SECTIONS = [
   ['in_progress', 'At the bench'],
@@ -35,6 +40,20 @@ export default function WorkshopTab({ sheet, workshop }) {
   const timers = useRef([]);
 
   const flash = (text, kind = 'info') => setMessage({ text, kind, at: Date.now() });
+
+  // Taller en 3D a pantalla completa (solo con WebGL y sin "reducir movimiento"; si falla, se queda el 2D)
+  const [can3d, setCan3d] = useState(() => supports3D(true));
+  const [open3d, setOpen3d] = useState(false);
+  const open3dRef = useRef(null);
+  const close3d = useCallback(() => {
+    setOpen3d(false);
+    requestAnimationFrame(() => open3dRef.current?.focus());
+  }, []);
+  const fail3d = useCallback(() => {
+    setOpen3d(false);
+    setCan3d(false);
+    flash("The 3D workshop couldn't start on this device. The workshop below works the same.", 'error');
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -173,7 +192,23 @@ export default function WorkshopTab({ sheet, workshop }) {
             <dd>{activeCount}</dd>
           </div>
         </dl>
+        {can3d && (
+          <button ref={open3dRef} type="button" className="wk-btn wk-btn--primary wk-head__enter" onClick={() => setOpen3d(true)}>
+            Enter the workshop
+          </button>
+        )}
       </header>
+      {open3d && (
+        <Suspense
+          fallback={
+            <div className="ws3d-opening" role="status">
+              Lighting the candles…
+            </div>
+          }
+        >
+          <WorkshopPanel onClose={close3d} onFail={fail3d} />
+        </Suspense>
+      )}
 
       <div className="wk-toolbar">
         <div className="wk-switch" role="tablist" aria-label="Workshop view">

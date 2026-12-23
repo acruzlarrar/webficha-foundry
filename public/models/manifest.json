@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "files": {
+    "props.glb": {
+      "bytes": 728476,
+      "credit": "Quaternius · Fantasy Props MegaKit (CC0)"
+    },
+    "items.glb": {
+      "bytes": 306772,
+      "credit": "Quaternius · Ultimate RPG Items Pack (CC0)"
+    },
+    "kaykit.glb": {
+      "bytes": 41160,
+      "credit": "Kay Lousberg · KayKit Adventurers (CC0)"
+    }
+  },
+  "models": {
+    "table": {
+      "file": "props.glb",
+      "node": "table"
+    },
+    "workbench": {
+      "file": "props.glb",
+      "node": "workbench"
+    },
+    "candlestick": {
+      "file": "props.glb",
+      "node": "candlestick"
+    },
+    "candlestick_triple": {
+      "file": "props.glb",
+      "node": "candlestick_triple"
+    },
+    "candle": {
+      "file": "props.glb",
+      "node": "candle"
+    },
+    "candle_short": {
+      "file": "props.glb",
+      "node": "candle_short"
+    },
+    "inkwell": {
+      "file": "props.glb",
+      "node": "inkwell"
+    },
+    "bottle": {
+      "file": "props.glb",
+      "node": "bottle"
+    },
+    "book": {
+      "file": "props.glb",
+      "node": "book"
+    },
+    "book_alt": {
+      "file": "props.glb",
+      "node": "book_alt"
+    },
+    "book_stack": {
+      "file": "props.glb",
+      "node": "book_stack"
+    },
+    "book_stand": {
+      "file": "props.glb",
+      "node": "book_stand"
+    },
+    "scroll": {
+      "file": "props.glb",
+      "node": "scroll"
+    },
+    "scroll_alt": {
+      "file": "props.glb",
+      "node": "scroll_alt"
+    },
+    "shelf": {
+      "file": "props.glb",
+      "node": "shelf"
+    },
+    "bookcase": {
+      "file": "props.glb",
+      "node": "bookcase"
+    },
+    "potion": {
+      "file": "props.glb",
+      "node": "potion"
+    },
+    "potion_alt": {
+      "file": "props.glb",
+      "node": "potion_alt"
+    },
+    "small_bottles": {
+      "file": "props.glb",
+      "node": "small_bottles"
+    },
+    "chalice": {
+      "file": "props.glb",
+      "node": "chalice"
+    },
+    "coins": {
+      "file": "props.glb",
+      "node": "coins"
+    },
+    "lantern": {
+      "file": "props.glb",
+      "node": "lantern"
+    },
+    "chest": {
+      "file": "props.glb",
+      "node": "chest"
+    },
+    "pouch": {
+      "file": "props.glb",
+      "node": "pouch"
+    },
+    "key": {
+      "file": "props.glb",
+      "node": "key"
+    },
+    "shield_wood": {
+      "file": "props.glb",
+      "node": "shield_wood"
+    },
+    "sword": {
+      "file": "items.glb",
+      "node": "sword"
+    },
+    "greatsword": {
+      "file": "items.glb",
+      "node": "greatsword"
+    },
+    "dagger": {
+      "file": "items.glb",
+      "node": "dagger"
+    },
+    "axe": {
+      "file": "items.glb",
+      "node": "axe"
+    },
+    "greataxe": {
+      "file": "items.glb",
+      "node": "greataxe"
+    },
+    "warhammer": {
+      "file": "items.glb",
+      "node": "warhammer"
+    },
+    "bow": {
+      "file": "items.glb",
+      "node": "bow"
+    },
+    "ring": {
+      "file": "items.glb",
+      "node": "ring"
+    },
+    "ring_alt": {
+      "file": "items.glb",
+      "node": "ring_alt"
+    },
+    "ring_gem": {
+      "file": "items.glb",
+      "node": "ring_gem"
+    },
+    "amulet": {
+      "file": "items.glb",
+      "node": "amulet"
+    },
+    "amulet_alt": {
+      "file": "items.glb",
+      "node": "amulet_alt"
+    },
+    "armor": {
+      "file": "items.glb",
+      "node": "armor"
+    },
+    "armor_leather": {
+      "file": "items.glb",
+      "node": "armor_leather"
+    },
+    "glove": {
+      "file": "items.glb",
+      "node": "glove"
+    },
+    "crown": {
+      "file": "items.glb",
+      "node": "crown"
+    },
+    "gem": {
+      "file": "items.glb",
+      "node": "gem"
+    },
+    "gem_alt": {
+      "file": "items.glb",
+      "node": "gem_alt"
+    },
+    "gem_round": {
+      "file": "items.glb",
+      "node": "gem_round"
+    },
+    "vial": {
+      "file": "items.glb",
+      "node": "vial"
+    },
+    "vial_alt": {
+      "file": "items.glb",
+      "node": "vial_alt"
+    },
+    "parchment": {
+      "file": "items.glb",
+      "node": "parchment"
+    },
+    "chest_small": {
+      "file": "items.glb",
+      "node": "chest_small"
+    },
+    "staff": {
+      "file": "kaykit.glb",
+      "node": "staff"
+    },
+    "wand": {
+      "file": "kaykit.glb",
+      "node": "wand"
+    },
+    "crossbow": {
+      "file": "kaykit.glb",
+      "node": "crossbow"
+    },
+    "shield_round": {
+      "file": "kaykit.glb",
+      "node": "shield_round"
+    }
+  },
+  "totalBytes": 1076408
+}
