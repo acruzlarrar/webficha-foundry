@@ -1,0 +1,2443 @@
+{
+  "name": "Mirela Vantis",
+  "type": "character",
+  "img": "icons/svg/mystery-man.svg",
+  "system": {
+    "currency": {
+      "pp": 2,
+      "gp": 340,
+      "ep": 0,
+      "sp": 15,
+      "cp": 4
+    },
+    "abilities": {
+      "str": {
+        "value": 8,
+        "proficient": 0,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      },
+      "dex": {
+        "value": 14,
+        "proficient": 0,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      },
+      "con": {
+        "value": 13,
+        "proficient": 0,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      },
+      "int": {
+        "value": 18,
+        "proficient": 1,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      },
+      "wis": {
+        "value": 12,
+        "proficient": 1,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      },
+      "cha": {
+        "value": 10,
+        "proficient": 0,
+        "max": null,
+        "bonuses": {
+          "check": "",
+          "save": ""
+        },
+        "check": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        },
+        "save": {
+          "roll": {
+            "min": null,
+            "max": null,
+            "mode": 0
+          }
+        }
+      }
+    },
+    "bonuses": {
+      "mwak": {
+        "attack": "",
+        "damage": ""
+      },
+      "rwak": {
+        "attack": "",
+        "damage": ""
+      },
+      "msak": {
+        "attack": "",
+        "damage": ""
+      },
+      "rsak": {
+        "attack": "",
+        "damage": ""
+      },
+      "abilities": {
+        "check": "",
+        "save": "",
+        "skill": ""
+      },
+      "spell": {
+        "dc": ""
+      }
+    },
+    "skills": {
+      "acr": {
+        "ability": "dex",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "ani": {
+        "ability": "wis",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "arc": {
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "ath": {
+        "ability": "str",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "dec": {
+        "ability": "cha",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "his": {
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "ins": {
+        "ability": "wis",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "itm": {
+        "ability": "str",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "inv": {
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "med": {
+        "ability": "wis",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "nat": {
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "prc": {
+        "ability": "wis",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "prf": {
+        "ability": "cha",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "per": {
+        "ability": "cha",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "rel": {
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "slt": {
+        "ability": "dex",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 1,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "ste": {
+        "ability": "dex",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      },
+      "sur": {
+        "ability": "wis",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "value": 0,
+        "bonuses": {
+          "check": "",
+          "passive": ""
+        }
+      }
+    },
+    "tools": {
+      "herb": {
+        "value": 1,
+        "ability": "int",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "bonuses": {
+          "check": ""
+        }
+      }
+    },
+    "spells": {
+      "spell1": {
+        "value": 0
+      },
+      "spell2": {
+        "value": 0
+      },
+      "spell3": {
+        "value": 0
+      },
+      "spell4": {
+        "value": 0
+      },
+      "spell5": {
+        "value": 0
+      },
+      "spell6": {
+        "value": 0
+      },
+      "spell7": {
+        "value": 0
+      },
+      "spell8": {
+        "value": 0
+      },
+      "spell9": {
+        "value": 0
+      },
+      "pact": {
+        "value": 0
+      }
+    },
+    "attributes": {
+      "ac": {
+        "calc": "default",
+        "flat": null
+      },
+      "init": {
+        "ability": "",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "bonus": ""
+      },
+      "movement": {
+        "units": null,
+        "hover": false,
+        "ignoredDifficultTerrain": []
+      },
+      "attunement": {
+        "max": 3
+      },
+      "senses": {
+        "units": null,
+        "special": "",
+        "ranges": {
+          "darkvision": null,
+          "blindsight": null,
+          "tremorsense": null,
+          "truesight": null
+        }
+      },
+      "spellcasting": "int",
+      "exhaustion": 0,
+      "concentration": {
+        "ability": "",
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "bonuses": {
+          "save": ""
+        },
+        "limit": 1
+      },
+      "loyalty": {},
+      "hp": {
+        "max": 28,
+        "temp": 0,
+        "tempmax": 0,
+        "value": 28,
+        "bonuses": {}
+      },
+      "death": {
+        "roll": {
+          "min": null,
+          "max": null,
+          "mode": 0
+        },
+        "success": 0,
+        "failure": 0,
+        "bonuses": {
+          "save": ""
+        }
+      },
+      "inspiration": false
+    },
+    "bastion": {
+      "name": "",
+      "description": ""
+    },
+    "details": {
+      "biography": {
+        "value": "<p>A tidy scholar of veils and mirrors.</p>",
+        "public": ""
+      },
+      "alignment": "",
+      "ideal": "",
+      "bond": "",
+      "flaw": "",
+      "race": null,
+      "background": null,
+      "originalClass": "iEzCzcQk8YrTfvS7",
+      "xp": {
+        "value": 6500
+      },
+      "appearance": "",
+      "trait": "",
+      "eyes": "",
+      "height": "",
+      "faith": "",
+      "hair": "",
+      "weight": "",
+      "gender": "",
+      "skin": "",
+      "age": ""
+    },
+    "traits": {
+      "size": "med",
+      "di": {
+        "value": [],
+        "custom": "",
+        "bypasses": []
+      },
+      "dr": {
+        "value": [
+          "poison"
+        ],
+        "custom": "",
+        "bypasses": []
+      },
+      "dv": {
+        "value": [],
+        "custom": "",
+        "bypasses": []
+      },
+      "dm": {
+        "amount": {},
+        "bypasses": []
+      },
+      "ci": {
+        "value": [],
+        "custom": ""
+      },
+      "languages": {
+        "value": [
+          "common",
+          "draconic",
+          "dwarvish",
+          "orc"
+        ],
+        "custom": "",
+        "communication": {
+          "telepathy": {
+            "value": null,
+            "units": "ft"
+          }
+        }
+      },
+      "weaponProf": {
+        "value": [
+          "mar",
+          "sim"
+        ],
+        "custom": "",
+        "mastery": {
+          "value": [],
+          "bonus": []
+        }
+      },
+      "armorProf": {
+        "value": [
+          "lgt",
+          "med",
+          "shl"
+        ],
+        "custom": ""
+      }
+    },
+    "resources": {
+      "primary": {
+        "value": 0,
+        "max": 0,
+        "sr": false,
+        "lr": false,
+        "label": ""
+      },
+      "secondary": {
+        "value": 0,
+        "max": 0,
+        "sr": false,
+        "lr": false,
+        "label": ""
+      },
+      "tertiary": {
+        "value": 0,
+        "max": 0,
+        "sr": false,
+        "lr": false,
+        "label": ""
+      }
+    },
+    "favorites": []
+  },
+  "prototypeToken": {
+    "texture": {
+      "src": "icons/svg/mystery-man.svg"
+    }
+  },
+  "items": [
+    {
+      "_id": "wiz0000000000001",
+      "name": "Wizard",
+      "type": "class",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "wizard",
+        "levels": 5,
+        "hd": {
+          "denomination": "d6",
+          "spent": 0,
+          "additional": ""
+        },
+        "spellcasting": {
+          "progression": "full",
+          "ability": "int",
+          "preparation": {
+            "formula": ""
+          }
+        },
+        "primaryAbility": {
+          "value": [
+            "int"
+          ],
+          "all": true
+        },
+        "advancement": []
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000002",
+      "name": "Illusionist",
+      "type": "subclass",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "illusionist",
+        "classIdentifier": "wizard",
+        "advancement": []
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000003",
+      "name": "Dagger",
+      "type": "weapon",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": true,
+        "properties": [
+          "fin",
+          "lgt",
+          "thr"
+        ],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "",
+        "type": {
+          "value": "simpleM",
+          "baseItem": "dagger"
+        },
+        "damage": {
+          "base": {
+            "number": 1,
+            "denomination": 4,
+            "types": [
+              "piercing"
+            ],
+            "bonus": ""
+          },
+          "versatile": {
+            "number": null,
+            "denomination": null,
+            "types": [],
+            "bonus": ""
+          }
+        },
+        "range": {
+          "value": 20,
+          "long": 60,
+          "reach": null,
+          "units": "ft"
+        },
+        "proficient": null,
+        "mastery": "nick",
+        "magicalBonus": null,
+        "ammunition": {},
+        "armor": {
+          "value": null
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000004",
+      "name": "Silver Ring",
+      "type": "equipment",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 0,
+          "units": "lb"
+        },
+        "price": {
+          "value": 25,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "",
+        "type": {
+          "value": "trinket",
+          "baseItem": ""
+        },
+        "armor": {
+          "value": null,
+          "dex": null,
+          "magicalBonus": null
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000005",
+      "name": "Traveler's Cloak",
+      "type": "equipment",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": true,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "",
+        "type": {
+          "value": "clothing",
+          "baseItem": ""
+        },
+        "armor": {
+          "value": null,
+          "dex": null,
+          "magicalBonus": null
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000006",
+      "name": "Enchanter's Supplies",
+      "type": "tool",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "",
+        "type": {
+          "value": "art",
+          "baseItem": "enchanter"
+        },
+        "ability": "int",
+        "proficient": null,
+        "bonus": "",
+        "chatFlavor": ""
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000007",
+      "name": "Potion of Healing",
+      "type": "consumable",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [
+          "common"
+        ],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [
+          "mgc"
+        ],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": "1",
+          "autoDestroy": true
+        },
+        "identifier": "",
+        "type": {
+          "value": "potion",
+          "subtype": ""
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000008",
+      "name": "Blank Journal",
+      "type": "loot",
+      "img": "icons/svg/item-bag.svg",
+      "system": {
+        "description": {
+          "value": "<p>Sample item for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "page": "",
+          "custom": "",
+          "license": "",
+          "rules": "2024",
+          "revision": 1
+        },
+        "quantity": 1,
+        "weight": {
+          "value": 1,
+          "units": "lb"
+        },
+        "price": {
+          "value": 1,
+          "denomination": "gp"
+        },
+        "identified": true,
+        "unidentified": {
+          "description": "",
+          "name": "Unidentified Item"
+        },
+        "container": null,
+        "rarities": [],
+        "attunement": "",
+        "attuned": false,
+        "equipped": false,
+        "properties": [],
+        "activities": {},
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "identifier": "",
+        "type": {
+          "value": "gear",
+          "baseItem": ""
+        }
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000009",
+      "name": "Minor Illusion",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Minor Illusion: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 0,
+        "school": "ill",
+        "properties": [
+          "somatic",
+          "material"
+        ],
+        "materials": {
+          "value": "a bit of fleece",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "30",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "1",
+          "units": "minute",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "minor-illusion",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000010",
+      "name": "Fire Bolt",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Fire Bolt: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 0,
+        "school": "evo",
+        "properties": [
+          "vocal",
+          "somatic"
+        ],
+        "materials": {
+          "value": "",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "120",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "",
+          "units": "inst",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "fire-bolt",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000011",
+      "name": "Mage Armor",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Mage Armor: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 1,
+        "school": "abj",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material"
+        ],
+        "materials": {
+          "value": "a piece of cured leather",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "",
+          "units": "touch",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "8",
+          "units": "hour",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 1,
+        "activities": {},
+        "identifier": "mage-armor",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000012",
+      "name": "Detect Magic",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Detect Magic: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 1,
+        "school": "div",
+        "properties": [
+          "vocal",
+          "somatic",
+          "concentration",
+          "ritual"
+        ],
+        "materials": {
+          "value": "",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "",
+          "units": "self",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "10",
+          "units": "minute",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "detect-magic",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000013",
+      "name": "Silent Image",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Silent Image: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 1,
+        "school": "ill",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "concentration"
+        ],
+        "materials": {
+          "value": "a bit of fleece",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "60",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "10",
+          "units": "minute",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 1,
+        "activities": {},
+        "identifier": "silent-image",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000014",
+      "name": "Find Familiar",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Find Familiar: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 1,
+        "school": "con",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "ritual"
+        ],
+        "materials": {
+          "value": "burning incense worth 10+ GP",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "10",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "hour",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "",
+          "units": "inst",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "find-familiar",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000015",
+      "name": "Invisibility",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Invisibility: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 2,
+        "school": "ill",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "concentration"
+        ],
+        "materials": {
+          "value": "an eyelash in gum arabic",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "",
+          "units": "touch",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "1",
+          "units": "hour",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 2,
+        "activities": {},
+        "identifier": "invisibility",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000016",
+      "name": "Misty Step",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Misty Step: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 2,
+        "school": "con",
+        "properties": [
+          "vocal"
+        ],
+        "materials": {
+          "value": "",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "",
+          "units": "self",
+          "special": ""
+        },
+        "activation": {
+          "type": "bonus",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "",
+          "units": "inst",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 1,
+        "activities": {},
+        "identifier": "misty-step",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000017",
+      "name": "Hold Person",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Hold Person: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 2,
+        "school": "enc",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "concentration"
+        ],
+        "materials": {
+          "value": "a straight piece of iron",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "60",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "1",
+          "units": "minute",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "hold-person",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000018",
+      "name": "Fireball",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Fireball: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 3,
+        "school": "evo",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material"
+        ],
+        "materials": {
+          "value": "a ball of bat guano and sulfur",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "150",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "",
+          "units": "inst",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 1,
+        "activities": {},
+        "identifier": "fireball",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000019",
+      "name": "Animate Dead",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Animate Dead: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 3,
+        "school": "nec",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material"
+        ],
+        "materials": {
+          "value": "a drop of blood, a piece of flesh, and a pinch of bone dust",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "10",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "minute",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "",
+          "units": "inst",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "animate-dead",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000020",
+      "name": "Major Image",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Major Image: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 3,
+        "school": "ill",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "concentration"
+        ],
+        "materials": {
+          "value": "a bit of fleece",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "120",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "10",
+          "units": "minute",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 1,
+        "activities": {},
+        "identifier": "major-image",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    },
+    {
+      "_id": "wiz0000000000021",
+      "name": "Polymorph",
+      "type": "spell",
+      "img": "icons/svg/book.svg",
+      "system": {
+        "description": {
+          "value": "<p>Polymorph: a sample spell description written for tests.</p>",
+          "chat": ""
+        },
+        "source": {
+          "book": "Sample",
+          "rules": "2024"
+        },
+        "level": 4,
+        "school": "trs",
+        "properties": [
+          "vocal",
+          "somatic",
+          "material",
+          "concentration"
+        ],
+        "materials": {
+          "value": "a caterpillar cocoon",
+          "consumed": false,
+          "cost": 0,
+          "supply": 0
+        },
+        "target": {
+          "affects": {
+            "count": "",
+            "type": "",
+            "choice": false,
+            "special": ""
+          },
+          "template": {
+            "count": "",
+            "contiguous": false,
+            "type": "",
+            "size": "",
+            "width": "",
+            "height": "",
+            "units": "ft"
+          }
+        },
+        "range": {
+          "value": "60",
+          "units": "ft",
+          "special": ""
+        },
+        "activation": {
+          "type": "action",
+          "value": 1,
+          "condition": ""
+        },
+        "duration": {
+          "value": "1",
+          "units": "hour",
+          "expiry": null
+        },
+        "uses": {
+          "spent": 0,
+          "recovery": [],
+          "max": ""
+        },
+        "method": "spell",
+        "prepared": 0,
+        "activities": {},
+        "identifier": "polymorph",
+        "ability": "",
+        "sourceItem": "class:wizard"
+      },
+      "effects": [],
+      "folder": null,
+      "sort": 0,
+      "ownership": {
+        "default": 0
+      },
+      "flags": {
+        "dnd5e": {}
+      },
+      "_stats": {
+        "systemId": "dnd5e",
+        "systemVersion": "6.0.6",
+        "coreVersion": "14.369",
+        "createdTime": 1797000000000,
+        "modifiedTime": 1797000000000,
+        "compendiumSource": null
+      }
+    }
+  ],
+  "effects": [],
+  "folder": null,
+  "flags": {},
+  "_stats": {
+    "systemId": "dnd5e",
+    "systemVersion": "6.0.6",
+    "coreVersion": "14.369",
+    "createdTime": 1797000000000,
+    "modifiedTime": 1797000000000,
+    "exportSource": {
+      "worldId": "sample-world",
+      "uuid": "Actor.wizardSample0001",
+      "coreVersion": "14.369",
+      "systemId": "dnd5e",
+      "systemVersion": "6.0.6"
+    }
+  },
+  "ownership": {
+    "default": 0
+  }
+}

@@ -9,3 +9,4 @@ supabase/setup-secrets.sql
 assets-src/
 reference/
 PROMPT-baraja-*.md
+PROMPT-taller-*.md
