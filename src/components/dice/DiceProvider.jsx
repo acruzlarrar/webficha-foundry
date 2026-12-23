@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { darkerDice } from '../../lib/app/themes.js';
 import { planRoll, randomValues, resolveRoll } from '../../lib/dice/roll.js';
 import RollCard from './RollCard.jsx';
 import DiceTray from './DiceTray.jsx';
@@ -29,7 +30,15 @@ function supports3D() {
   }
 }
 
-export function DiceProvider({ enabled3D, onToggle3D, children }) {
+/** Color de cada tipo de tirada: el del tema si hay uno (las de muerte, más oscuras); si no, los de siempre. */
+function colorFor(kind, themed) {
+  if (!themed) return THEME_COLORS[kind] ?? THEME_COLORS.custom;
+  return kind === 'death' ? darkerDice(themed) : themed;
+}
+
+export function DiceProvider({ enabled3D, onToggle3D, diceColor = null, children }) {
+  const colorRef = useRef(diceColor);
+  colorRef.current = diceColor;
   const [result, setResult] = useState(null);
   const [history, setHistory] = useState([]);
   const [rolling, setRolling] = useState(false);
@@ -93,7 +102,7 @@ export function DiceProvider({ enabled3D, onToggle3D, children }) {
           if (id !== rollId.current) return;
           box.show();
           const dice = plan.dice.map((g) => ({ qty: g.qty, sides: g.sides }));
-          const rolled = await box.roll(dice, { themeColor: THEME_COLORS[plan.kind] ?? THEME_COLORS.custom });
+          const rolled = await box.roll(dice, { themeColor: colorFor(plan.kind, colorRef.current) });
           if (id !== rollId.current) return;
           values = rolled.map((r) => ({ sides: r.sides, value: r.value }));
         } catch {

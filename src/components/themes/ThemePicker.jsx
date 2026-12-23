@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import './themes-ui.css';
-import { THEMES, themeLook, resolveVariant } from '../../lib/app/themes.js';
+import { THEMES, themeLook, resolveVariant, themeById, DICE_SWATCHES, readableDice } from '../../lib/app/themes.js';
 
 /** Modo efectivo (claro/oscuro) para pintar las miniaturas igual que la página. */
 function currentMode(themeSetting) {
@@ -45,15 +45,29 @@ export default function ThemePicker({ appearance = {}, themeSetting = 'auto', on
   const skin = appearance.skin ?? 'classic';
   const seasons = useMemo(() => THEMES.find((t) => t.id === 'seasons'), []);
 
+  // Las funciones del padre cambian en cada render: se leen de una ref para que el efecto solo corra al abrir y cerrar
+  // (si no, cada vista previa volvería a montar el efecto y su limpieza la borraría al instante).
+  const handlers = useRef({ onClose, onPreview });
+  handlers.current = { onClose, onPreview };
   useEffect(() => {
     doneRef.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && handlers.current.onClose();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
-      onPreview(null);
+      handlers.current.onPreview(null);
     };
-  }, [onClose, onPreview]);
+  }, []);
+
+  const current = themeById(skin);
+  const themeDice = current.id === 'classic' ? null : themeLook(current, appearance.variant, mode).dice.color;
+  const custom = appearance.dice && appearance.dice !== 'theme' && !DICE_SWATCHES.includes(appearance.dice);
+  const setDice = (value) => {
+    const next = { ...appearance, skin };
+    if (value === 'theme') delete next.dice;
+    else next.dice = value;
+    onChange(next);
+  };
 
   const choose = (theme, variant) => {
     const next = { ...appearance, skin: theme.id };
@@ -112,6 +126,26 @@ export default function ThemePicker({ appearance = {}, themeSetting = 'auto', on
             ))}
           </fieldset>
         )}
+
+        <fieldset className="tp__dice">
+          <legend>Dice</legend>
+          <label className={`tp__swatch tp__swatch--theme ${!appearance.dice || appearance.dice === 'theme' ? 'is-active' : ''}`} title="The theme's colour">
+            <input type="radio" name="dice" checked={!appearance.dice || appearance.dice === 'theme'} onChange={() => setDice('theme')} />
+            <span className="tp__chip" style={{ background: themeDice ?? '#613f75' }} aria-hidden="true" />
+            Theme
+          </label>
+          {DICE_SWATCHES.map((c) => (
+            <label key={c} className={`tp__swatch ${appearance.dice === c ? 'is-active' : ''}`} title={c}>
+              <input type="radio" name="dice" checked={appearance.dice === c} onChange={() => setDice(c)} />
+              <span className="tp__chip" style={{ background: c }} aria-hidden="true" />
+              <span className="visually-hidden">{c}</span>
+            </label>
+          ))}
+          <label className={`tp__swatch ${custom ? 'is-active' : ''}`} title="Your own colour">
+            <input type="color" value={custom ? appearance.dice : themeDice ?? '#613f75'} onChange={(e) => setDice(readableDice(e.target.value))} aria-label="Your own dice colour" />
+            Custom
+          </label>
+        </fieldset>
 
         <div className="modal__actions">
           <button ref={doneRef} type="button" className="button button--accent" onClick={onClose}>

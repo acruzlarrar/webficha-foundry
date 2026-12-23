@@ -180,3 +180,51 @@ describe('selector de temas', () => {
     expect(onChange).toHaveBeenLastCalledWith({ skin: 'seasons', variant: 'winter' });
   });
 });
+
+describe('color de los dados', () => {
+  it('el del tema, uno propio o los de siempre', async () => {
+    const { diceColorFor } = await import('../lib/app/themes.js');
+    expect(diceColorFor(false, { skin: 'forge' })).toBeNull();
+    expect(diceColorFor(true, {})).toBeNull();
+    expect(diceColorFor(true, { skin: 'forge' })).toBe(themeById('forge').dice.color);
+    expect(diceColorFor(true, { skin: 'seasons', variant: 'winter' })).toBe(themeById('seasons').variants.winter.dice.color);
+    expect(diceColorFor(true, { skin: 'classic', dice: '#8c2232' })).toBe('#8c2232');
+    expect(diceColorFor(true, { skin: 'forge', dice: 'theme' })).toBe(themeById('forge').dice.color);
+  });
+
+  it('el 20 y el 1 (números blancos) se leen con cualquier color, también uno propio muy claro', async () => {
+    const { readableDice, DICE_SWATCHES } = await import('../lib/app/themes.js');
+    for (const c of [...DICE_SWATCHES, '#ffffff', '#fff3b8', '#a8e6cf']) {
+      expect(contrast(readableDice(c), '#ffffff'), c).toBeGreaterThanOrEqual(3);
+    }
+    expect(readableDice('rojo')).toBeNull();
+  });
+
+  it('el selector guarda el color elegido y "Theme" lo quita', () => {
+    const onChange = vi.fn();
+    render(<ThemePicker appearance={{ skin: 'forge' }} themeSetting="light" onChange={onChange} onPreview={() => {}} onClose={() => {}} />);
+    const swatch = document.querySelector('.tp__dice input[type=radio]:not(:checked)');
+    act(() => swatch.click());
+    expect(onChange.mock.lastCall[0]).toMatchObject({ skin: 'forge', dice: expect.stringMatching(/^#/) });
+    cleanup();
+    render(<ThemePicker appearance={{ skin: 'forge', dice: '#8c2232' }} themeSetting="light" onChange={onChange} onPreview={() => {}} onClose={() => {}} />);
+    act(() => byLabel(/^theme$/i).click());
+    expect(onChange).toHaveBeenLastCalledWith({ skin: 'forge' });
+  });
+});
+
+describe('vista previa con el padre volviendo a pintar', () => {
+  it('no se borra sola cuando el padre pasa funciones nuevas en cada render', async () => {
+    const { useState } = await import('react');
+    const seen = [];
+    function Host() {
+      const [preview, setPreview] = useState(null);
+      seen.push(preview?.skin ?? null);
+      // onClose y onPreview nuevos en cada render, como en App
+      return <ThemePicker appearance={{ skin: 'forge' }} themeSetting="light" onChange={() => {}} onPreview={(p) => setPreview(p)} onClose={() => {}} />;
+    }
+    render(<Host />);
+    act(() => byButton(/grave/i).focus());
+    expect(seen.at(-1)).toBe('grave');
+  });
+});

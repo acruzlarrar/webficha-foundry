@@ -18,7 +18,7 @@ import { interpretAvailable, streamInterpretation } from './lib/tarot/interpret.
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 import DeckLauncher from './components/tarot/DeckLauncher.jsx';
 import { useTheme, useBackgroundArt, useSkin, usePauseWhenHidden } from './lib/app/appearance.js';
-import { themeById } from './lib/app/themes.js';
+import { themeById, diceColorFor } from './lib/app/themes.js';
 import ThemeEffects from './components/themes/ThemeEffects.jsx';
 
 // El selector de temas solo se descarga al abrirlo.
@@ -503,7 +503,7 @@ export default function App() {
   if (supabase && !profile?.code) return <Landing onEnter={enterProfile} initialName={profile?.id} notice={accessNotice} />;
 
   return (
-    <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })}>
+    <DiceProvider enabled3D={settings.dice3d} onToggle3D={(on) => handleSettings({ ...settings, dice3d: on })} diceColor={diceColorFor(!!settings.skins, shownAppearance)}>
       <TopBar
         entries={entries}
         currentId={current?.id}

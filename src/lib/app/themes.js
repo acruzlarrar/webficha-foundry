@@ -356,3 +356,41 @@ export function allLooks(theme) {
   const variants = theme.variants ? Object.keys(theme.variants) : [null];
   return variants.flatMap((v) => ['light', 'dark'].map((mode) => ({ theme: theme.id, variant: v, mode, tokens: (v ? theme.variants[v] : theme).tokens[mode], dice: (v && theme.variants[v].dice) || theme.dice })));
 }
+
+// ---------- Dados ----------
+
+/** Colores que se ofrecen para los dados en el selector (los de los temas, sin repetir). */
+export const DICE_SWATCHES = [...new Set(THEMES.flatMap((th) => [th.dice?.color, ...Object.values(th.variants ?? {}).map((v) => v.dice?.color)]).filter(Boolean))];
+
+function shade(hex, amount) {
+  const n = hex.replace('#', '');
+  const c = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16));
+  const mixed = c.map((v) => Math.round(amount < 0 ? v * (1 + amount) : v + (255 - v) * amount));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * Oscurece un color hasta que los números blancos del dado 3D se lean bien (contraste >= 3, texto grande).
+ * Así un color propio muy claro no deja el 20 o el 1 ilegibles.
+ */
+export function readableDice(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex ?? '')) return null;
+  let c = hex.toLowerCase();
+  for (let i = 0; i < 12 && contrast(c, '#ffffff') < 3; i++) c = shade(c, -0.12);
+  return c;
+}
+
+/**
+ * Color de los dados de la ficha: el propio si se eligió uno (appearance.dice), si no el del tema.
+ * null = los colores de siempre (tema clásico o temas apagados).
+ */
+export function diceColorFor(enabled, appearance = {}) {
+  if (!enabled) return null;
+  const theme = themeById(appearance.skin);
+  if (appearance.dice && appearance.dice !== 'theme') return readableDice(appearance.dice);
+  if (theme.id === 'classic') return null;
+  return readableDice(themeLook(theme, appearance.variant, 'light').dice.color);
+}
+
+/** Variante más oscura del color de los dados (para las salvaciones de muerte). */
+export const darkerDice = (hex) => shade(hex, -0.35);
