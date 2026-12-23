@@ -110,3 +110,54 @@ describe('perfil guardado en el dispositivo', () => {
     expect(storage.profile()).toEqual({ id: 'braum', code: 'moss lantern' });
   });
 });
+
+describe('baraja en la nube', () => {
+  const readingRow = {
+    id: 'r1',
+    profile: 'braum',
+    created_at: '2026-12-20T21:00:00Z',
+    question: '¿Dónde está la cripta?',
+    context: '',
+    spread: 'three',
+    focus: 'lugar',
+    cards: [{ id: 'equilibrio', reversed: true }],
+    interpretation: '## Síntesis\nAl norte.',
+    outcome: '',
+  };
+
+  it('my_features devuelve las funciones del perfil', async () => {
+    rpc.mockResolvedValue({ data: ['tarot'], error: null });
+    expect(await cloud.myFeatures(auth)).toEqual(['tarot']);
+    expect(rpc).toHaveBeenLastCalledWith('my_features', { p_profile: 'braum', p_code: 'moss lantern' });
+  });
+
+  it('feature_denied es un FeatureError, no un AccessError', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'feature_denied', code: 'P0001' } });
+    const err = await cloud.listReadings(auth).catch((e) => e);
+    expect(cloud.isFeatureError(err)).toBe(true);
+    expect(cloud.isAccessError(err)).toBe(false);
+  });
+
+  it('guarda y lista lecturas con los parámetros de la función', async () => {
+    rpc.mockResolvedValue({ data: readingRow, error: null });
+    const saved = await cloud.saveReading(auth, {
+      question: '¿Dónde está la cripta?',
+      spread: 'three',
+      focus: 'lugar',
+      cards: [{ id: 'equilibrio', reversed: true }],
+    });
+    expect(rpc.mock.lastCall[0]).toBe('save_reading');
+    expect(rpc.mock.lastCall[1]).toMatchObject({ p_spread: 'three', p_focus: 'lugar', p_context: '', p_interpretation: '', p_outcome: '' });
+    expect(saved).toMatchObject({ id: 'r1', createdAt: Date.parse('2026-12-20T21:00:00Z'), cards: [{ id: 'equilibrio', reversed: true }] });
+    rpc.mockResolvedValue({ data: [readingRow], error: null });
+    expect((await cloud.listReadings(auth))[0].interpretation).toMatch(/Al norte/);
+    rpc.mockResolvedValue({ data: { ...readingRow, outcome: 'Sí' }, error: null });
+    expect((await cloud.updateReadingOutcome(auth, 'r1', 'Sí')).outcome).toBe('Sí');
+    expect(rpc.mock.lastCall[1]).toMatchObject({ p_id: 'r1', p_outcome: 'Sí' });
+  });
+
+  it('rate_limited da un mensaje entendible', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'rate_limited', code: 'P0001' } });
+    await expect(cloud.myFeatures(auth)).rejects.toThrow(/too many interpretations/);
+  });
+});

@@ -16,14 +16,26 @@ export class AccessError extends Error {
 
 export const isAccessError = (e) => e instanceof AccessError;
 
+/** El perfil no tiene activada esa función (p. ej. la baraja). No echa al usuario: solo se oculta. */
+export class FeatureError extends Error {
+  constructor() {
+    super('feature_denied');
+    this.name = 'FeatureError';
+  }
+}
+
+export const isFeatureError = (e) => e instanceof FeatureError;
+
 const DUPLICATE_MESSAGE =
   'This profile still allows only one sheet per character. Choose "Replace", or ask your DM to run the latest database update.';
 
 function fail(error) {
   if (!error) return;
   if (/invalid_access/.test(error.message ?? '')) throw new AccessError();
+  if (/feature_denied/.test(error.message ?? '')) throw new FeatureError();
+  if (/rate_limited/.test(error.message ?? '')) throw new Error('The oracle needs a rest: too many interpretations this hour.');
   if (error.code === '23505') throw new Error(DUPLICATE_MESSAGE);
-  if (/not_found/.test(error.message ?? '')) throw new Error('That sheet no longer exists. Reload the page.');
+  if (/not_found/.test(error.message ?? '')) throw new Error('That item no longer exists. Reload the page.');
   throw new Error(error.message);
 }
 
@@ -103,4 +115,49 @@ export async function loadNotes(auth, rowId) {
 
 export async function saveNotes(auth, rowId, notes) {
   await call('save_notes', auth, { p_id: rowId, p_data: notes });
+}
+
+/** Funciones extra activadas para el perfil, p. ej. ['tarot']. */
+export async function myFeatures(auth) {
+  return (await call('my_features', auth)) ?? [];
+}
+
+// ---------- Baraja de Muchas Cosas: historial de lecturas ----------
+
+const toReading = (row) => ({
+  id: row.id,
+  createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
+  question: row.question,
+  context: row.context ?? '',
+  spread: row.spread,
+  focus: row.focus,
+  cards: row.cards ?? [],
+  interpretation: row.interpretation ?? '',
+  outcome: row.outcome ?? '',
+});
+
+export async function listReadings(auth) {
+  return ((await call('list_readings', auth)) ?? []).map(toReading);
+}
+
+export async function saveReading(auth, reading) {
+  return toReading(
+    await call('save_reading', auth, {
+      p_question: reading.question,
+      p_context: reading.context ?? '',
+      p_spread: reading.spread,
+      p_focus: reading.focus,
+      p_cards: reading.cards,
+      p_interpretation: reading.interpretation ?? '',
+      p_outcome: reading.outcome ?? '',
+    }),
+  );
+}
+
+export async function updateReadingOutcome(auth, id, outcome) {
+  return toReading(await call('update_reading_outcome', auth, { p_id: id, p_outcome: outcome }));
+}
+
+export async function deleteReading(auth, id) {
+  await call('delete_reading', auth, { p_id: id });
 }

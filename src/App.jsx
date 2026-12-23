@@ -12,6 +12,7 @@ import { resizeImage } from './lib/app/image.js';
 import { supabase } from './lib/app/supabase.js';
 import * as cloudApi from './lib/app/cloud.js';
 import { newEntryId, sortEntries, sameCharacter } from './lib/app/library.js';
+import { cloudReadings, localReadings } from './lib/tarot/reading.js';
 import { DiceProvider } from './components/dice/DiceProvider.jsx';
 import { useTheme, useBackgroundArt } from './lib/app/appearance.js';
 
@@ -74,6 +75,7 @@ export default function App() {
   const [pending, setPending] = useState([]); // JSON cargados que esperan nombre en el diálogo
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [features, setFeatures] = useState([]); // funciones extra del perfil, p. ej. ['tarot']
 
   useTheme(settings.theme);
   useBackgroundArt(settings.bgArt);
@@ -122,6 +124,40 @@ export default function App() {
     if (cloud) reloadCloud();
     else setCloudEntries([]);
   }, [cloud, reloadCloud]);
+
+  // Funciones extra del perfil (la baraja, de momento). Sin conexión se usa la última copia del dispositivo.
+  useEffect(() => {
+    if (!cloud) {
+      setFeatures([]);
+      return undefined;
+    }
+    let alive = true;
+    setFeatures(storage.features(profile.id));
+    cloudApi
+      .myFeatures(profile)
+      .then((list) => {
+        if (!alive) return;
+        storage.saveFeatures(profile.id, list);
+        setFeatures(list);
+      })
+      .catch((e) => lockOut(e));
+    return () => {
+      alive = false;
+    };
+  }, [cloud, profile, lockOut]);
+
+  // La baraja: con Supabase, solo si el perfil tiene el permiso 'tarot'; sin Supabase, con el interruptor de ajustes.
+  const hasTarot = supabase ? features.includes('tarot') : !!settings.tarot;
+
+  const tarotStore = useMemo(() => {
+    if (!hasTarot) return null;
+    if (!cloud) return localReadings(storage);
+    return cloudReadings(cloudApi, profile, (e) => {
+      if (lockOut(e)) return;
+      // feature_denied: se le ha quitado el permiso; se oculta la baraja sin echarle.
+      if (cloudApi.isFeatureError(e)) setFeatures((list) => list.filter((f) => f !== 'tarot'));
+    });
+  }, [hasTarot, cloud, profile, lockOut]);
 
   const entries = useMemo(
     () => (cloud ? mergeEntries([], cloudEntries) : mergeEntries(presets, localEntries(library))),
@@ -387,6 +423,7 @@ export default function App() {
         onRename={handleRename}
         settings={settings}
         onSettings={handleSettings}
+        showTarotToggle={!supabase}
         accountSlot={
           <Account
             profile={profile?.id}

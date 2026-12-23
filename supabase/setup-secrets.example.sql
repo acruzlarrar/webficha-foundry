@@ -15,6 +15,10 @@ insert into private.settings (group_code_hash) values (extensions.crypt('CAMBIA-
 -- Perfiles: el nombre del personaje en minúsculas, sin tildes ni espacios (como lo normaliza la web).
 insert into private.profiles (id) values ('perfil1'), ('perfil2') on conflict do nothing;
 
+-- Baraja de Muchas Cosas (migración 003): da el permiso 'tarot' a cada perfil que deba verla (uno o varios).
+-- insert into private.profile_features (profile, feature) values ('perfil', 'tarot') on conflict do nothing;
+-- Quitarlo: delete from private.profile_features where profile = 'perfil' and feature = 'tarot';
+
 -- Renombrar un perfil (sus fichas le siguen solas):
 --   update private.profiles set id = 'nuevo' where id = 'viejo';
 -- Quitar un perfil sin fichas:

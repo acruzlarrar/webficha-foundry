@@ -45,7 +45,7 @@ function RenameField({ name, onDone }) {
   );
 }
 
-export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot }) {
+export default function TopBar({ entries, currentId, onSelect, onUpload, onDelete, onRename, settings, onSettings, accountSlot, showTarotToggle = false }) {
   const fileRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -173,6 +173,19 @@ export default function TopBar({ entries, currentId, onSelect, onUpload, onDelet
                     <small>A candlelit library behind the sheet (dark mode)</small>
                   </span>
                 </label>
+                {showTarotToggle && (
+                  <label className="menu__check">
+                    <input
+                      type="checkbox"
+                      checked={!!settings.tarot}
+                      onChange={(e) => onSettings({ ...settings, tarot: e.target.checked })}
+                    />
+                    <span>
+                      Deck of Many Things
+                      <small>Fortune-telling deck, saved in this browser</small>
+                    </span>
+                  </label>
+                )}
                 {current?.source === 'preset' && current.overridden && (
                   <button
                     className="button button--ghost"

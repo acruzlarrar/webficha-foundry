@@ -22,7 +22,7 @@ function write(key, value) {
 export const storage = {
   library: () => read('library', {}),
   saveLibrary: (lib) => write('library', lib),
-  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, ...read('settings', {}) }),
+  settings: () => ({ theme: 'auto', houseCrit: true, dice3d: true, notesVisible: true, bgArt: true, tarot: false, cards3d: true, ...read('settings', {}) }),
   saveSettings: (s) => write('settings', s),
   toggles: (id) => read(`toggles:${id}`, []),
   saveToggles: (id, list) => write(`toggles:${id}`, list.length ? list : null),
@@ -39,6 +39,12 @@ export const storage = {
     return typeof saved === 'string' ? { id: saved, code: null } : { id: saved.id, code: saved.code ?? null };
   },
   saveProfile: (profile) => write('profile', profile),
+  // Funciones extra del perfil (copia para cuando no hay conexión).
+  features: (profile) => read(`features:${profile}`, []),
+  saveFeatures: (profile, list) => write(`features:${profile}`, list),
+  // Historial de la baraja en el modo solo navegador.
+  readings: () => read('tarot:readings', []),
+  saveReadings: (list) => write('tarot:readings', list),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };
