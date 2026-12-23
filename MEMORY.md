@@ -53,6 +53,11 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `e3fb37d` | Baraja 3: panel The Deck con cartas CSS, modo manual e historial |
 | `32362e1` | Baraja 4: cartas en 3D con Three.js y reserva CSS |
 | `4200703` | Baraja 5: Copy prompt e interpretación en streaming (función de Vercel) |
+| `4d60116` | Taller 1: reglas de encantamiento, coste, progreso, saltos de tiempo y maga de prueba |
+| `938f9db` | Taller 2: proyectos y libro de fórmulas cerrados en Supabase (migración 004) |
+| `35df6e4` | Taller 3: pestaña Workshop (proyectos, nuevo proyecto, time skip, fórmulas, celebración) |
+| `d7cd007` | Taller 4: Export to Foundry |
+| `62c8679` | Grimorio: pestaña Spellbook y mesa de copista |
 
 ## Decisiones y por qué
 
@@ -165,6 +170,46 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
     - al terminar se guarda la lectura.
 - **Capturas:** con el Edge 159 de este equipo puppeteer no conecta; con Chrome funciona usando `pipe: true` (y fuera del sandbox).
 
+### Taller de encantamiento (2026-12-23)
+- **Para qué:** el mago del grupo encanta objetos durante los saltos de tiempo con una herramienta homebrew, *Enchanter's Supplies*, que ya está en su ficha. Es una pestaña **Workshop** que solo aparece con el permiso `enchanting`, que se da por SQL. Sin Supabase, se activa con el interruptor *Enchanting workshop* de ajustes.
+- **Reglas, todas en [rules.js](src/lib/enchant/rules.js)**, porque son de la mesa y pueden cambiar:
+  - **DMG 2024:** 5/10/50/125/250 días y 50/200/2.000/20.000/100.000 GP por rareza, a 8 h por día.
+  - **Consumibles y ayudantes:** un consumible cuesta la mitad. Con ayudantes se reparte el tiempo, no el oro, y los días se redondean hacia arriba. Por defecto se permite un ayudante (`MAX_HELPERS`).
+  - **De la casa:** solo objetos que ya existen, Inteligencia, sin pociones ni pergaminos (ni se ofrecen), el ayudante no necesita Arcana, tatuajes como categoría propia y la propiedad menor a 1 día y 25 GP.
+  - **Conjuro que lanza el objeto:** si no está en la ficha, solo se avisa.
+- **Sin textos con copyright:** solo hay números; propiedades, efectos y peculiaridades los escribe el usuario en su libro de fórmulas.
+- **Base de datos (004):**
+  - `enchant_projects` y `enchant_formulas`, cerradas como la 003; las RPC comprueban código, permiso `enchanting` y dueño;
+  - `character_id` usa `on delete set null`, así que si se borra la ficha, el proyecto se queda;
+  - crear o actualizar un proyecto comprueba que la ficha enlazada sea del mismo perfil;
+  - `apply_timeskip` guarda todo el reparto de una vez y nunca pasa del total;
+  - los días y el oro los calcula la web: la base de datos solo comprueba límites (`days_done <= days_total`).
+- **Export a Foundry ([foundry-export.js](src/lib/enchant/foundry-export.js)):**
+  - El actor de referencia era **dnd5e 6.0.6 / Foundry v14**, no la 5.3 que decía el prompt. En la 6, la rareza es `system.rarities` (una lista); el export respeta `system.rarity` si el objeto viene de una 5.x.
+  - El resto de cambios: `mgc` en `system.properties`, `system.attunement: "required"`, se quitan `_id`, `_stats` y `ownership`, se añade un bloque a la descripción con el texto del usuario escapado y se marca `flags["character-codex"].projectId`.
+  - Un tatuaje sale como objeto maravilloso nuevo. Si solo lleva propiedades menores, conserva la rareza del objeto o pasa a común.
+- **Interfaz:**
+  - Los diálogos del taller van con **portal a `<body>`**: la pestaña tiene una animación con `transform` que encerraba el fondo fijo.
+  - Los colores de rareza están en `.wk, .wk-dialog`.
+  - Los controles compartidos con el grimorio están en [controls.css](src/components/controls.css).
+- **Maga de prueba:** [fixtures/wizard-sample.json](fixtures/wizard-sample.json) es inventada, con estructura de dnd5e 6. Se genera sin copiar nada del actor real, que está en `reference/`, ignorado por git.
+- **Fallo cazado:** un `useMemo` usaba `current` antes de declararlo y rompía la web entera. Ahora [app.test.jsx](src/__tests__/app.test.jsx) monta la aplicación completa para cazar ese tipo de errores.
+
+### Grimorio (2026-12-23)
+- **Dónde sale:** al principio iba a ser solo para magos, pero **el usuario pidió que saliera en todas las fichas con conjuros**. La **mesa de copista** sí es solo para fichas con la clase Wizard (`identifier: 'wizard'`, que ahora la ficha guarda en `header.classes`).
+- **El libro:**
+  - [buildPages](src/lib/grimoire/spellbook.js) reparte 3 conjuros por página, y cada nivel empieza con su índice;
+  - doble página que pasa a una sola por debajo de 720 px de ancho del libro;
+  - flechas, teclado y deslizar (el gesto se queda en el libro para no cambiar de pestaña);
+  - al pasar página, giro 3D, o un fundido con "reducir movimiento".
+- **Sellos, preparados e Ilusión:** 8 sellos SVG propios ([SchoolSeal.jsx](src/components/grimoire/SchoolSeal.jsx)). Los preparados llevan un marcapáginas dorado, e Ilusión un borde iridiscente y el nombre con brillo de prisma.
+- **Datos nuevos de cada conjuro:** `duration` (texto) y `schoolKey`.
+- **Reglas de copiar (PHB 2024), comprobadas en las reglas básicas oficiales de D&D Beyond:**
+  - 2 h y 50 GP por nivel para un conjuro nuevo;
+  - 1 h y 10 GP por nivel para rehacer el libro;
+  - el Illusionist de 2024 no tiene descuento: su *Illusion Savant* da conjuros gratis. Esto se comprobó en un wiki de fans, no en una fuente oficial.
+- **Lista de pendientes de copiar:** se guarda en `localStorage` por ficha. Es una comodidad del dispositivo, como se propuso en el plan.
+
 ### Vista previa en Discord
 - Imagen [public/og-image.jpg](public/og-image.jpg) (1200×630, unos 83 KB) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, con las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
 - Desde el 2026-12-12 el fondo es la biblioteca del modo oscuro (`public/bg/library-2560.webp`, tono girado 25°), con un degradado oscuro a la izquierda para el texto. El recorte va alineado a la derecha para **conservar la firma del artista**. Es JPEG porque con la ilustración un PNG pesaría demasiado; el cambio de nombre (antes `og-image.png`) además obliga a Discord a cargar la nueva.
@@ -199,7 +244,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 193 tests
+npm test           # 240 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-library.png)
@@ -208,6 +253,8 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 ## Pendiente o por decidir
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
+- **Taller:** ejecutar `supabase/migrations/004_enchanting.sql` y dar `'enchanting'` con `profile_features` al perfil del mago.
+- **Pendiente:** un plan para los temas por personaje, según `PROMPT-temas-personaje.md` (ignorado por git), antes de escribir código.
 - **Baraja:**
   - ejecutar `supabase/migrations/003_tarot.sql`;
   - en `setup-secrets.sql`, una línea `profile_features` con `'tarot'` por cada perfil que deba verla (el vidente y el DM);

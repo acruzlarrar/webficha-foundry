@@ -45,6 +45,8 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - Retrato propio: pulsa el retrato para subir una imagen. Se guarda redimensionada en el navegador.
 - Tema claro, oscuro o automático.
 - **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
+- **Grimorio**: en las fichas con conjuros, la lista como un libro que se hojea; para magos, la calculadora de copiar conjuros. Ver [Grimorio](#grimorio).
+- **Taller de encantamiento** (solo para los perfiles con permiso): proyectos, saltos de tiempo, libro de fórmulas y export a Foundry. Ver [Taller](#taller-de-encantamiento).
 - **Baraja de Muchas Cosas** (solo para los perfiles con permiso): lector de tiradas con cartas en 3D, historial y nota de Obsidian. Ver [más abajo](#la-baraja-de-muchas-cosas).
 - **Sticky notes**: el botón con forma de nota (encima del de dados) crea notas libres y listas de tareas. Se arrastran por la cinta y se pegan en **cualquier parte de la ficha**: sobre las características, junto a los PG, en los márgenes… Cada nota se ancla a la sección donde la sueltas, así sigue en su sitio aunque abras la ficha en el móvil. Se pueden doblar para que no tapen, cambiar de color, ocultar todas o tirarlas a la papelera.
 
@@ -101,6 +103,66 @@ La función reutiliza `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
 
 **Probarlo en local**: `npm run dev` no sirve las funciones de `api/`, así que el botón no aparece. Para probarlo, crea `.env.local` con `ANTHROPIC_API_KEY` además de las de Supabase y ejecuta `npx vercel dev`.
 
+## Taller de encantamiento
+
+Para el mago del grupo que encanta objetos con sus **Enchanter's Supplies**. Es una pestaña **Workshop** en la ficha y **solo aparece en los perfiles con el permiso `enchanting`**.
+
+- **Proyectos:** se elige un objeto que **ya está en el inventario**, o un tatuaje, cuyo "objeto base" es la piel. Después, la categoría, la rareza, si es consumible, los ayudantes, el efecto, las propiedades menores y el conjuro que lanza. Los días, las horas y el oro se calculan en vivo.
+- **Seguimiento:** cada proyecto tiene su barra de días, el oro pagado (con un botón para ir pagando) y un estado: planeado, en marcha, terminado o abandonado. Al terminar sale una pequeña celebración con runas, salvo con "reducir movimiento".
+- **Time skip:** "pasan N días" y se reparten entre los proyectos. Hay botones para repartir a partes iguales o dárselo todo a uno, y avisa si sobran días.
+- **Formula book:** encantamientos, propiedades menores, tatuajes y peculiaridades, que escribe el jugador.
+- **Oro:** el de la ficha se muestra como referencia. La ficha es de solo lectura y no se descuenta nada.
+
+### Dar el taller a un perfil
+
+1. Ejecuta [`supabase/migrations/004_enchanting.sql`](supabase/migrations/004_enchanting.sql) en el SQL Editor. No borra nada.
+2. Da el permiso, igual que con la baraja:
+
+   ```sql
+   insert into private.profile_features (profile, feature) values ('perfil', 'enchanting') on conflict do nothing;
+   ```
+
+Sin Supabase, se activa en Settings → *Enchanting workshop* y los datos se guardan en el navegador.
+
+### Las reglas (y dónde cambiarlas)
+
+Todas están en un solo archivo, [`src/lib/enchant/rules.js`](src/lib/enchant/rules.js). Si el DM cambia algo, solo se toca ahí:
+
+- Tabla de la DMG 2024 por rareza: Common 5 días y 50 GP; Uncommon 10 y 200; Rare 50 y 2.000; Very Rare 125 y 20.000; Legendary 250 y 100.000. Cada día son 8 horas.
+- Un consumible cuesta la mitad de tiempo y de oro. Con ayudantes, el tiempo se reparte, pero no el oro. Por defecto solo se permite un ayudante (`MAX_HELPERS`).
+- Reglas de la casa:
+  - solo se encantan objetos que ya existen;
+  - la herramienta usa Inteligencia;
+  - no se hacen pociones ni pergaminos;
+  - el ayudante no necesita Arcana;
+  - los tatuajes son una categoría propia;
+  - cada propiedad menor cuesta **1 día y 25 GP**.
+- Si el objeto lanza un conjuro que no está en la ficha, sale un aviso, pero no se bloquea nada.
+
+En el repo solo están los números; los textos de la DMG no.
+
+### Exportar a Foundry
+
+En un proyecto terminado, **Export to Foundry** genera el objeto a partir de la copia del objeto base. Cambia el nombre, la rareza (`system.rarities` en dnd5e 6), la propiedad mágica `mgc` y la sintonía si se marcó, y añade el efecto y las propiedades menores a la descripción. Se puede copiar o descargar como `.json`.
+
+Para importarlo en Foundry: crea un objeto cualquiera en la barra lateral *Items*, clic derecho → **Import Data**, elige el archivo y arrastra el objeto a la ficha.
+
+## Grimorio
+
+En **todas las fichas con conjuros** aparece la pestaña **Spellbook**, justo después de *Spells*:
+
+- **El libro:** doble página que se hojea con las flechas, el teclado o deslizando el dedo; en el móvil, una página.
+  - Cada nivel empieza en su página, con un índice que lleva a cada conjuro.
+  - Cada conjuro muestra el sello de su escuela (8 sellos SVG propios), el nivel, el tiempo de lanzamiento, el alcance, los componentes y la duración, con marcas de ritual (R) y concentración (C). Al tocarlo se abre su descripción.
+  - Los **preparados** llevan un marcapáginas dorado y la escuela de **Ilusión** tiene un brillo propio en todo el libro.
+- **Filtros:** escuela, nivel, preparados, rituales y concentración, más un buscador.
+- **Mesa de copista** (solo en fichas con la clase Wizard):
+  - calcula lo que cuesta copiar conjuros encontrados: **2 horas y 50 GP por nivel**, sin contar los que ya están en el libro ni los trucos;
+  - también calcula lo que cuesta **rehacer el libro** si se pierde: **1 hora y 10 GP por nivel**;
+  - se puede pegar una lista (un conjuro por línea con su nivel) o añadirlos a mano, y la lista de pendientes se guarda en el dispositivo.
+
+En el PHB 2024 el Illusionist no copia más barato: a cambio recibe conjuros de ilusión gratis.
+
 ## Perfiles y base de datos (Supabase)
 
 Sin configurar nada, la web guarda las fichas y las notas en el navegador. Con un proyecto de [Supabase](https://supabase.com) (el plan gratuito sobra), cada jugador entra con **el nombre de su personaje** y **el código del grupo**, y sus fichas, retratos, estados simulados y notas se guardan en ese perfil, accesibles desde cualquier dispositivo.
@@ -129,6 +191,7 @@ La clave publishable es pública por diseño (va en el navegador). **Nunca** pon
 
 Ejecuta en orden, en el SQL Editor, las migraciones de [`supabase/migrations/`](supabase/migrations/) que no hayas aplicado. **No borran datos.**
 
+- [`004_enchanting.sql`](supabase/migrations/004_enchanting.sql): el taller de encantamiento (proyectos y libro de fórmulas). Ver [Dar el taller a un perfil](#dar-el-taller-a-un-perfil).
 - [`003_tarot.sql`](supabase/migrations/003_tarot.sql): la Baraja de Muchas Cosas (permisos por perfil, historial de lecturas y límite de interpretaciones). Ver [Activar la baraja](#activar-la-baraja-para-un-perfil).
 - [`002_private_access.sql`](supabase/migrations/002_private_access.sql): cierra las tablas, crea las funciones con código del grupo y permite varias fichas por personaje. Pasa a la tabla privada los perfiles que ya tienen fichas. Justo después ejecuta tu `setup-secrets.sql` (paso 3 de arriba) para poner el código y el resto de perfiles: hasta entonces nadie puede entrar.
 
