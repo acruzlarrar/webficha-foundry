@@ -47,6 +47,12 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 | `b90400b` | Arreglo 5: barra superior en móvil estrecho (selector en segunda fila) |
 | `0f8259b` | Arreglo 6: el aviso en móvil no tapa los botones flotantes |
 | `b68ae11` | Fondo de biblioteca en modo oscuro, desactivable en ajustes |
+| `d9f9ad9` | Vista previa de Discord con la biblioteca de fondo |
+| `023e606` | Baraja 1: cartas, tiradas, robo, prompt del oráculo y nota de Obsidian |
+| `601b589` | Baraja 2: permiso por perfil e historial cerrado en Supabase (migración 003) |
+| `e3fb37d` | Baraja 3: panel The Deck con cartas CSS, modo manual e historial |
+| `32362e1` | Baraja 4: cartas en 3D con Three.js y reserva CSS |
+| `4200703` | Baraja 5: Copy prompt e interpretación en streaming (función de Vercel) |
 
 ## Decisiones y por qué
 
@@ -132,6 +138,33 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 - Por debajo de 480 px, el selector de ficha pasa a una segunda fila a todo el ancho, con el lápiz y la papelera al lado. No hay scroll horizontal ni a 320 px.
 - Por debajo de 640 px, el aviso (toast) va a la izquierda y deja libre la columna de los botones de notas y dados.
 
+### La Baraja de Muchas Cosas (2026-12-23)
+- **Qué es:** un lector de tiradas de la *Deck of Many Things* para el personaje vidente del grupo, y también para el DM. El usuario lo pidió así; los perfiles exactos se dan por SQL. Antes vivía en una página aparte (`reference/DeckOfManyThingsReader.jsx`, que está en `.gitignore`); las 66 cartas y su prompt se copiaron tal cual a [src/lib/tarot/](src/lib/tarot/).
+- **Textos de las cartas:** parecen la traducción del librito oficial de Wizards of the Coast. Se avisó de que el repo y la web son públicos; **el usuario eligió meterlas en el código** (opción C), porque la web es solo para su grupo. Las alternativas eran guardarlas en Supabase (A) o hacer el repo privado (B).
+- **Permisos (por qué así):** igual que la 002, nada se decide en el cliente.
+  - `private.profile_features` guarda qué perfiles tienen `tarot`; `my_features` lo devuelve al entrar.
+  - `tarot_readings` está cerrada (RLS sin políticas ni permisos) y sus RPC comprueban código, permiso y dueño de la fila.
+  - `feature_denied` oculta la baraja sin echar al usuario.
+  - **No hay ningún nombre de perfil en el repo.** El propio prompt de esta tarea se llamaba con el nombre del personaje, así que `PROMPT-baraja-*.md` está en `.gitignore`.
+- **Sin Supabase:** se activa en Settings → *Deck of Many Things* y el historial va a `localStorage` ([history.js](src/lib/tarot/history.js)).
+- **Carga perezosa:** el panel y las cartas (unos 70 KB) solo se descargan al abrirlo; Three.js (unos 136 KB comprimido) solo si se usa la mesa 3D. `history.js` está separado de `reading.js` para que las cartas no entren en el bundle principal.
+- **3D:**
+  - **Three.js directo, no `@react-three/fiber`:** con React 18 obligaba a versiones antiguas, y así se controla mejor el render a demanda y la liberación de memoria.
+  - **Render a demanda:** el bucle solo corre mientras hay animación o el puntero mueve la luz o inclina una carta.
+  - **Tope y limpieza:** `devicePixelRatio` máximo 2, y `dispose()` al cerrar.
+  - **Un `<canvas>` nuevo en cada montaje.** El modo estricto de React monta dos veces y el primer `dispose()` pierde el contexto WebGL del lienzo.
+  - **Reserva CSS** sin WebGL, con "reducir movimiento" o con el ajuste *3D cards* apagado.
+- **Interpretación:**
+  - **A — Copy prompt:** siempre disponible y gratis.
+  - **B — [api/interpret.js](api/interpret.js), una función de Vercel:**
+    - el servidor llama a `begin_interpretation`, que comprueba código, permiso `tarot` y límite por hora, y apunta la llamada en `private.tarot_interpretations`;
+    - el límite se cuenta ahí, y no en las lecturas guardadas, para que no se pueda esquivar llamando a la función sin guardar;
+    - el prompt lo construye el servidor con sus propios datos, para que nadie use la clave como chat libre;
+    - `ANTHROPIC_API_KEY` es Secret en Vercel y nunca está en el cliente;
+    - modelo `claude-sonnet-5-5` por defecto (cambiable con `ANTHROPIC_MODEL`), esfuerzo `low`, 1500 tokens, `fallbacks: "default"` si el modelo rechaza la petición (`TAROT_FALLBACKS=off` lo quita), y streaming en NDJSON;
+    - al terminar se guarda la lectura.
+- **Capturas:** con el Edge 159 de este equipo puppeteer no conecta; con Chrome funciona usando `pipe: true` (y fuera del sandbox).
+
 ### Vista previa en Discord
 - Imagen [public/og-image.jpg](public/og-image.jpg) (1200×630, unos 83 KB) generada por [scripts/og-image.mjs](scripts/og-image.mjs) con `npm run og-image`, con las mismas fuentes y la misma paleta. Las etiquetas Open Graph están en [index.html](index.html).
 - Desde el 2026-12-12 el fondo es la biblioteca del modo oscuro (`public/bg/library-2560.webp`, tono girado 25°), con un degradado oscuro a la izquierda para el texto. El recorte va alineado a la derecha para **conservar la firma del artista**. Es JPEG porque con la ilustración un PNG pesaría demasiado; el cambio de nombre (antes `og-image.png`) además obliga a Discord a cargar la nueva.
@@ -166,7 +199,7 @@ Todo se hizo el 2026-12-12, en commits pequeños por fase:
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 150 tests
+npm test           # 193 tests
 npm run build
 npm run og-image   # regenera la imagen de vista previa
 npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-library.png)
@@ -175,6 +208,11 @@ npm run bg-image   # regenera el fondo del modo oscuro (necesita assets-src/bg-l
 ## Pendiente o por decidir
 
 - Migración 002 y `setup-secrets.sql` **aplicadas el 2026-12-12**. Comprobado desde fuera con la clave publishable: las tablas dan 401/42501, un código falso da `invalid_access` y `profile_exists` ya no existe. Falta que el usuario confirme que entra con el código correcto y repartir el código al grupo.
+- **Baraja:**
+  - ejecutar `supabase/migrations/003_tarot.sql`;
+  - en `setup-secrets.sql`, una línea `profile_features` con `'tarot'` por cada perfil que deba verla (el vidente y el DM);
+  - para **Interpret**, poner `ANTHROPIC_API_KEY` como Secret en Vercel y redesplegar;
+  - probarlo en la web publicada; la función de Vercel no se ha podido probar contra Anthropic de verdad, solo con tests.
 - Fondo: confirmar si la imagen es propia o se tiene permiso del autor (para recortar o no su firma) y añadir el crédito del artista.
 - Decidir si se quita la ficha precargada de Braum de `public/characters`, que en modo perfiles ya no se ve.
 - Opcional: borrar en Supabase los usuarios de prueba de cuando había login.

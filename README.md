@@ -45,7 +45,61 @@ Si un jugador sube una versión más reciente de una ficha precargada, ve la suy
 - Retrato propio: pulsa el retrato para subir una imagen. Se guarda redimensionada en el navegador.
 - Tema claro, oscuro o automático.
 - **Dados 3D**: pulsa cualquier característica, salvación, habilidad, iniciativa, ataque o daño para tirar, como en Foundry. La ventaja y la desventaja de la ficha se aplican solas. La bandeja de dados (botón redondo abajo a la derecha) permite tirar cualquier combinación, forzar ventaja o desventaja y ver el historial. Usa [dice-box](https://fantasticdice.games) (MIT).
+- **Baraja de Muchas Cosas** (solo para los perfiles con permiso): lector de tiradas con cartas en 3D, historial y nota de Obsidian. Ver [más abajo](#la-baraja-de-muchas-cosas).
 - **Sticky notes**: el botón con forma de nota (encima del de dados) crea notas libres y listas de tareas. Se arrastran por la cinta y se pegan en **cualquier parte de la ficha**: sobre las características, junto a los PG, en los márgenes… Cada nota se ancla a la sección donde la sueltas, así sigue en su sitio aunque abras la ficha en el móvil. Se pueden doblar para que no tapen, cambiar de color, ocultar todas o tirarlas a la papelera.
+
+## La Baraja de Muchas Cosas
+
+Un lector de tiradas de la *Deck of Many Things* para los perfiles que lean el destino con ella. **Solo aparece en los perfiles con el permiso `tarot`**; para el resto del grupo no existe. La interfaz está en inglés; los nombres de las cartas, los significados y la interpretación, en español.
+
+- Botón flotante con una carta y un ojo, encima del de las notas. Abre **The Deck** a pantalla completa (Escape cierra).
+- **Tiradas**: 1 carta (La Respuesta), 3 (Pasado, Situación, Futuro) y 5 (La Misión, Aquello Oculto, Aquello Necesario, El Reto, El Resultado). Para añadir una nueva basta con un objeto en [`src/lib/tarot/spreads.js`](src/lib/tarot/spreads.js).
+- **Enfoque**: una situación, una persona, criatura o trampa, un lugar o un tesoro. Bajo cada carta sale su significado según el enfoque.
+- **Dos modos**: barajar y robar al azar, o marcar a mano las cartas que salieron en la mesa (buscador; cada clic llena la siguiente posición).
+- **Cartas invertidas** opcionales: al barajar salen al 50 %; a mano, con un botón por carta.
+- **Cartas en 3D** con [Three.js](https://threejs.org): barajado, reparto y volteo una a una; inclinación y luz cálida al pasar el ratón. Se desactivan en Settings → *3D cards*, y sin WebGL o con "reducir movimiento" se usan cartas CSS.
+- **Copy prompt** copia el prompt del oráculo para pegarlo en la app de Claude. **Interpret** (si está configurada, abajo) escribe la interpretación en streaming.
+- **Copy as Obsidian note**: fecha, pregunta, tirada y enfoque, tabla Posición | Carta, la interpretación con `####` y la línea `**¿Se cumplió?:**`.
+- **Historial**: se guardan las lecturas, se vuelven a abrir enteras, se apunta si se cumplieron y se borran.
+
+### Activar la baraja para un perfil
+
+1. Ejecuta en Supabase la migración [`supabase/migrations/003_tarot.sql`](supabase/migrations/003_tarot.sql) (no borra nada).
+2. En tu `supabase/setup-secrets.sql` (el que no se sube) añade una línea por cada perfil que deba verla y ejecútala:
+
+   ```sql
+   insert into private.profile_features (profile, feature) values ('perfil', 'tarot') on conflict do nothing;
+   ```
+
+   Para quitarla: `delete from private.profile_features where profile = 'perfil' and feature = 'tarot';`
+
+Sin Supabase (modo solo navegador), la baraja se activa en Settings → *Deck of Many Things* y el historial se guarda en el navegador.
+
+### Ilustraciones propias
+
+La cara de cada carta se genera por código (nombres, marco y un símbolo). Si dejas una imagen en `public/tarot/<id>.webp` (por ejemplo `public/tarot/equilibrio.webp`), se usa esa. Los `id` están en [`src/lib/tarot/cards.js`](src/lib/tarot/cards.js). Sube solo ilustraciones vuestras o con permiso.
+
+### Interpretación con IA (opcional)
+
+La opción **Copy prompt** siempre está y no cuesta nada. Para el botón **Interpret** hay una función de Vercel, [`api/interpret.js`](api/interpret.js):
+
+- Antes de llamar a Anthropic comprueba en Supabase el perfil, el código del grupo, el permiso `tarot` y el límite por hora (función `begin_interpretation`). Si no pasa, responde 403 (o 429 por el límite).
+- El prompt lo construye el servidor con los datos de las cartas, así que no sirve para charlar con la IA a costa de tu clave.
+- Si no está configurada, el botón no aparece.
+
+**Variables en Vercel** (Project → Settings → Environment Variables, para Production y Preview; luego redespliega):
+
+| Variable | Tipo | Valor |
+|---|---|---|
+| `ANTHROPIC_API_KEY` | **Secret** (nunca con prefijo `VITE_`) | Tu clave de la [consola de Anthropic](https://console.anthropic.com) |
+| `ANTHROPIC_MODEL` | opcional | Por defecto `claude-sonnet-5-5` |
+| `ANTHROPIC_MAX_TOKENS` | opcional | Por defecto `1500` |
+| `TAROT_MAX_PER_HOUR` | opcional | Interpretaciones por perfil y hora (por defecto `10`) |
+| `TAROT_FALLBACKS` | opcional | `off` desactiva el reintento automático en otro modelo si este rechaza una petición |
+
+La función reutiliza `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY`.
+
+**Probarlo en local**: `npm run dev` no sirve las funciones de `api/`, así que el botón no aparece. Para probarlo, crea `.env.local` con `ANTHROPIC_API_KEY` además de las de Supabase y ejecuta `npx vercel dev`.
 
 ## Perfiles y base de datos (Supabase)
 
@@ -75,6 +129,7 @@ La clave publishable es pública por diseño (va en el navegador). **Nunca** pon
 
 Ejecuta en orden, en el SQL Editor, las migraciones de [`supabase/migrations/`](supabase/migrations/) que no hayas aplicado. **No borran datos.**
 
+- [`003_tarot.sql`](supabase/migrations/003_tarot.sql): la Baraja de Muchas Cosas (permisos por perfil, historial de lecturas y límite de interpretaciones). Ver [Activar la baraja](#activar-la-baraja-para-un-perfil).
 - [`002_private_access.sql`](supabase/migrations/002_private_access.sql): cierra las tablas, crea las funciones con código del grupo y permite varias fichas por personaje. Pasa a la tabla privada los perfiles que ya tienen fichas. Justo después ejecuta tu `setup-secrets.sql` (paso 3 de arriba) para poner el código y el resto de perfiles: hasta entonces nadie puede entrar.
 
 ### Cambiar el código del grupo
