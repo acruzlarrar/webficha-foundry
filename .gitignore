@@ -7,3 +7,5 @@ dist
 .env.*.local
 supabase/setup-secrets.sql
 assets-src/
+reference/
+PROMPT-baraja-*.md
