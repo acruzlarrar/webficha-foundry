@@ -6,7 +6,7 @@
       "credit": "Quaternius · Fantasy Props MegaKit (CC0)"
     },
     "items.glb": {
-      "bytes": 306772,
+      "bytes": 314188,
       "credit": "Quaternius · Ultimate RPG Items Pack (CC0)"
     },
     "kaykit.glb": {
@@ -207,6 +207,10 @@
       "file": "items.glb",
       "node": "parchment"
     },
+    "book_open": {
+      "file": "items.glb",
+      "node": "book_open"
+    },
     "chest_small": {
       "file": "items.glb",
       "node": "chest_small"
@@ -228,5 +232,5 @@
       "node": "shield_round"
     }
   },
-  "totalBytes": 1076408
+  "totalBytes": 1083824
 }

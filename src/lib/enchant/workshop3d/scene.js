@@ -1,19 +1,56 @@
-// Mesa del taller de encantamiento en 3D (Three.js). Como la mesa de la baraja: se renderiza a demanda, con
-// píxeles por pantalla limitados a 2, se pausa con la pestaña oculta y dispose() lo libera todo.
-// Iluminación: las velas son la luz principal (cálida, con sombras suaves), una ventana fría a la izquierda,
-// un relleno muy bajo y un acento con el color del tema activo detrás del soporte.
+// Mesa del taller de encantamiento en 3D (Three.js). Se renderiza a demanda (nada en reposo), con sombras que se
+// recalculan solo cuando algo se mueve, tope de fotogramas y de píxeles; se pausa con la pestaña oculta y
+// dispose() lo libera todo.
+//
+// La escena no sabe las reglas: sigue el estado del ritual (setRitual) y, cuando el usuario hace un gesto,
+// envía el evento con onEvent(evento) → { ok, reason }. Si no vale, el objeto vuelve a su sitio.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { STATES, inscriptionText } from '../ritual.js';
+import { modelFor, gemColor } from './models.js';
+import { Particles } from './fx.js';
+import { Interaction } from './interaction.js';
+import {
+  canvasTexture,
+  makeQuill,
+  makeInkwell,
+  makeRunner,
+  makeStand,
+  makeRack,
+  makeBowl,
+  makeTray,
+  makeHourglass,
+  makeChalkCircle,
+  makeRuneRing,
+  makeGlowDisc,
+  makeWritingScroll,
+} from './props.js';
 
 const TABLE_Y = 0.81; // altura del tablero de Table_Large
 const FLICKER_MS = 8000; // las velas parpadean mientras hay interacción y estos ms después; luego, quietas
-const STAND = { x: 0, z: 0.08 };
 // Rendimiento sin perder calidad: tope de píxeles del lienzo (más allá, el antialias ya no se nota) y de
 // fotogramas: 60 mientras algo se mueve y 30 si solo parpadean las velas (su ruido es lento).
 const MAX_PIXELS = 3_000_000;
 const FRAME_MS_MOVING = 1000 / 60;
 const FRAME_MS_FLICKER = 1000 / 30;
+const WRITE_CHARS_PER_S = 24;
+
+// Dónde va cada cosa sobre el tablero (x, z), en metros. El soporte en el centro y el círculo a su alrededor.
+const AT = {
+  stand: [0, 0.02],
+  scroll: [0, 0.44],
+  rack: [0.06, -0.4],
+  book: [-1.02, 0.1],
+  hourglass: [-0.52, -0.14],
+  bowl: [-0.5, 0.2],
+  coins: [-0.78, 0.36],
+  tray: [0.56, 0.31],
+  inkwell: [0.64, -0.04],
+  quillRest: [0.86, 0.06],
+};
+const CIRCLE_R = 0.3;
+const CIRCLE_SLOTS = 6;
+const SHELF_SLOTS = 6;
 
 // Punta de la mecha de cada candelabro, medida en los modelos (coordenadas locales).
 const WICKS = {
@@ -27,16 +64,20 @@ const WICKS = {
   candle_short: [[0, 0.253, 0]],
 };
 
-// Cómo se coloca cada objeto en el soporte: tamaño de su lado más largo y postura.
+// Cómo se coloca cada objeto en el soporte (tamaño del lado más largo y postura) y en la estantería.
 const HERO = {
-  long: { size: 0.78, pose: 'lying' },
+  long: { size: 0.62, pose: 'lying' },
   ring: { size: 0.17, pose: 'upright-facing' },
-  small: { size: 0.3, pose: 'upright' },
+  small: { size: 0.28, pose: 'upright' },
 };
+const SHELF_SIZE = { long: 0.17, ring: 0.075, small: 0.12 };
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOutBack = (t) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+const onTable = ([x, z], y = 0) => v3(x, TABLE_Y + y, z);
 
 function cssColor(name, fallback) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -50,26 +91,12 @@ function cssColor(name, fallback) {
 /** Ruido suave y barato para el parpadeo (suma de senos desfasados). */
 const flickerNoise = (t, seed) => Math.sin(t * 7.3 + seed) * 0.5 + Math.sin(t * 13.1 + seed * 2.1) * 0.3 + Math.sin(t * 23.7 + seed * 0.7) * 0.2;
 
-function canvasTexture(w, h, draw, { srgb = true, repeat } = {}) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const tex = new THREE.CanvasTexture(c);
-  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
-  if (repeat) {
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(...repeat);
-  }
-  return tex;
-}
-
 // Pared de piedra enlucida, oscura y cálida.
 function drawWall(ctx, w, h) {
   ctx.fillStyle = '#3a2c26';
   ctx.fillRect(0, 0, w, h);
   let seed = 7;
-  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const rows = 8;
   const bh = h / rows;
   for (let r = 0; r < rows; r++) {
@@ -104,7 +131,6 @@ function drawWindow(ctx, w, h) {
   ctx.moveTo(0, h * 0.45);
   ctx.lineTo(w, h * 0.45);
   ctx.stroke();
-  // Emplomado en rombos, muy suave
   ctx.strokeStyle = 'rgba(42,29,22,0.35)';
   ctx.lineWidth = 2;
   for (let i = -h; i < w + h; i += w / 5) {
@@ -127,117 +153,24 @@ function drawGlow(ctx, w, h) {
   ctx.fillRect(0, 0, w, h);
 }
 
-/** Pluma de escribir hecha con geometría propia: el origen está en la punta, para que pueda seguir el trazo. */
-function makeQuill() {
-  const group = new THREE.Group();
-  group.name = 'quill';
-  const shaftMat = new THREE.MeshStandardMaterial({ color: 0xe9e0cc, roughness: 0.6 });
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0026, 0.0014, 0.34, 6), shaftMat);
-  shaft.position.y = 0.17;
-  const nib = new THREE.Mesh(new THREE.ConeGeometry(0.0022, 0.016, 6), new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.4, metalness: 0.3 }));
-  nib.rotation.x = Math.PI;
-  nib.position.y = 0.008;
-  // Barbas: una forma curva y fina a cada lado del cañón
-  const vane = new THREE.Shape();
-  vane.moveTo(0, 0.07);
-  vane.bezierCurveTo(0.045, 0.12, 0.05, 0.26, 0.014, 0.34);
-  vane.bezierCurveTo(0.007, 0.352, 0.002, 0.352, 0, 0.34);
-  vane.lineTo(0, 0.07);
-  const vaneGeo = new THREE.ShapeGeometry(vane, 12);
-  const vaneMat = new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.85, side: THREE.DoubleSide });
-  const right = new THREE.Mesh(vaneGeo, vaneMat);
-  const left = new THREE.Mesh(vaneGeo, vaneMat);
-  left.scale.x = -0.75;
-  left.rotation.y = 0.25;
-  right.rotation.y = -0.15;
-  group.add(shaft, nib, right, left);
-  group.traverse((o) => {
-    if (o.isMesh) o.castShadow = true;
-  });
-  return group;
-}
-
-/** Tintero bajo de cristal oscuro con boca de latón (geometría propia, low-poly). */
-function makeInkwell() {
-  const group = new THREE.Group();
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1b2333, roughness: 0.18, metalness: 0.1 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.35, metalness: 0.85 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.04, 10), glass);
-  body.position.y = 0.02;
-  const shoulder = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.034, 0.014, 10), glass);
-  shoulder.position.y = 0.047;
-  const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.01, 10), brass);
-  rim.position.y = 0.058;
-  group.add(body, shoulder, rim);
-  group.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  return group;
-}
-
-/** Camino de mesa de terciopelo bajo el soporte, del color del tema, con dos ribetes dorados. */
-function makeRunner(velvet, length, drop) {
-  // Tira de terciopelo sobre el tablero (de -length a 0 en z) que cae por el borde delantero (drop)
-  const group = new THREE.Group();
-  const cloth = new THREE.MeshStandardMaterial({ color: velvet, roughness: 1, side: THREE.DoubleSide });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide });
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(0.5, length), cloth);
-  top.rotation.x = -Math.PI / 2;
-  top.position.z = -length / 2;
-  const hang = new THREE.Mesh(new THREE.PlaneGeometry(0.5, drop), cloth);
-  hang.position.set(0, -drop / 2, 0.004);
-  group.add(top, hang);
-  for (const x of [-0.215, 0.215]) {
-    const trimTop = new THREE.Mesh(new THREE.PlaneGeometry(0.012, length), gold);
-    trimTop.rotation.x = -Math.PI / 2;
-    trimTop.position.set(x, 0.0008, -length / 2);
-    const trimHang = new THREE.Mesh(new THREE.PlaneGeometry(0.012, drop), gold);
-    trimHang.position.set(x, -drop / 2, 0.0048);
-    group.add(trimTop, trimHang);
-  }
-  group.traverse((o) => o.isMesh && (o.receiveShadow = true));
-  group.userData = { clothMat: cloth };
-  return group;
-}
-
-/** Soporte central: peana de madera con ribete de latón y un cojín de terciopelo del color del tema. */
-function makeStand(velvet) {
-  const group = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x4a2f1d, roughness: 0.62 });
-  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24e, roughness: 0.32, metalness: 0.85 });
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.225, 0.05, 40), wood);
-  base.position.y = 0.025;
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.006, 8, 48), brass);
-  trim.rotation.x = Math.PI / 2;
-  trim.position.y = 0.05;
-  const cushionMat = new THREE.MeshStandardMaterial({ color: velvet, roughness: 0.95, sheen: 1 });
-  const cushion = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.05, 0.26, 4, 0.022), cushionMat);
-  cushion.position.y = 0.075;
-  cushion.rotation.y = Math.PI / 4;
-  group.add(base, trim, cushion);
-  group.traverse((o) => {
-    if (o.isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  group.userData = { top: 0.1, cushionMat };
-  return group;
-}
+const START = [STATES.PLACED, STATES.DRY, STATES.WET, STATES.COMPONENTS, STATES.CHANNEL];
 
 export class WorkshopScene {
   /**
    * @param {HTMLCanvasElement} canvas
-   * @param {{ templates: Map<string, THREE.Object3D>, reducedMotion?: boolean, onFail?: () => void }} opts
+   * @param {{ templates: Map<string, THREE.Object3D>, reducedMotion?: boolean, fontFamily?: string,
+   *           onFail?: () => void, onEvent?: (e: object) => { ok: boolean, reason?: string },
+   *           onHover?: (info: object|null) => void, onBook?: () => void, touch?: boolean }} opts
    */
-  constructor(canvas, { templates, reducedMotion = false, onFail = () => {} } = {}) {
+  constructor(canvas, { templates, reducedMotion = false, fontFamily = 'serif', onFail = () => {}, onEvent = () => ({ ok: false }), onHover = () => {}, onBook = () => {} } = {}) {
     this.canvas = canvas;
     this.templates = templates;
     this.reducedMotion = reducedMotion;
+    this.fontFamily = fontFamily;
     this.onFail = onFail;
+    this.onEvent = onEvent;
+    this.onHoverInfo = onHover;
+    this.onBook = onBook;
     this.disposed = false;
     this.raf = 0;
     this.tweens = [];
@@ -245,7 +178,15 @@ export class WorkshopScene {
     this.flickerUntil = 0;
     this.pointer = new THREE.Vector2(0, 0);
     this.look = new THREE.Vector2(0, 0);
-    this.owned = []; // geometrías, materiales y texturas propias, para liberarlas
+    this.owned = new Set(); // geometrías, materiales y texturas propias, para liberarlas
+    this.ritual = { state: STATES.IDLE, draft: { minorProperties: [] }, paid: false };
+    this.data = { shelfItems: [], projects: [], minorProps: [] };
+    this.shelfLow = new Map(); // id de objeto → { object, kind }
+    this.shelfHigh = new Map(); // id de proyecto → { object, ring }
+    this.gems = new Map(); // id de propiedad → { object, home }
+    this.gemSlots = new Map(); // id de propiedad → hueco del círculo
+    this.highlights = new Map();
+    this.shake = 0; // golpe al encajar un objeto en el soporte (segundos que quedan)
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -275,9 +216,21 @@ export class WorkshopScene {
     this.cameraBase = new THREE.Vector3(0, 2.25, 2.0);
     this.cameraTarget = new THREE.Vector3(0, TABLE_Y + 0.02, -0.05);
 
+    this.fx = new Particles(scene, { enabled: !reducedMotion });
+    this.interaction = new Interaction({
+      canvas,
+      camera: this.camera,
+      planeY: TABLE_Y,
+      onChange: () => this.wake(),
+      onDrop: (dragId, zoneId) => this.handleDrop(dragId, zoneId),
+      onHover: (info) => this.handleHover(info),
+      onRelease: (dragId, accepted) => this.handleRelease(dragId, accepted),
+    });
+
     this.buildRoom();
     this.buildLights();
     this.buildTable();
+    this.buildRitual();
 
     this.onVisibility = () => {
       if (document.hidden) this.stop();
@@ -302,9 +255,23 @@ export class WorkshopScene {
     this.wake();
   }
 
-  own(...things) {
-    this.owned.push(...things);
-    return things[0];
+  // ---- Utilidades ----------------------------------------------------------------------------------------
+
+  own(thing) {
+    if (thing) this.owned.add(thing);
+    return thing;
+  }
+
+  /** Registra para liberar todo lo propio de un objeto (geometrías, materiales y sus texturas). */
+  ownTree(object) {
+    object.traverse((o) => {
+      if (o.geometry) this.own(o.geometry);
+      for (const m of [o.material].flat().filter(Boolean)) {
+        this.own(m);
+        for (const key of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) if (m[key]?.isCanvasTexture) this.own(m[key]);
+      }
+    });
+    return object;
   }
 
   clone(id) {
@@ -320,6 +287,15 @@ export class WorkshopScene {
     return obj;
   }
 
+  /** Copia los materiales de un objeto (para poder iluminarlo o teñirlo sin tocar los demás iguales). */
+  uniqueMaterials(object) {
+    object.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = Array.isArray(o.material) ? o.material.map((m) => this.own(m.clone())) : this.own(o.material.clone());
+    });
+    return object;
+  }
+
   place(id, x, z, { rotY = 0, y = TABLE_Y, scale = 1 } = {}) {
     const obj = this.clone(id);
     if (!obj) return null;
@@ -329,6 +305,63 @@ export class WorkshopScene {
     this.scene.add(obj);
     return obj;
   }
+
+  /** Un modelo centrado y escalado para que su lado más largo mida `size`, con su base en y = 0. */
+  sized(id, size, pose = 'upright') {
+    const raw = this.clone(id);
+    if (!raw) return null;
+    this.uniqueMaterials(raw);
+    const pivot = new THREE.Group();
+    const inner = new THREE.Group();
+    inner.add(raw);
+    pivot.add(inner);
+    const box = new THREE.Box3().setFromObject(raw);
+    const longest = Math.max(...box.getSize(new THREE.Vector3()).toArray());
+    raw.scale.setScalar(size / longest);
+    box.setFromObject(raw);
+    raw.position.sub(box.getCenter(new THREE.Vector3()));
+    if (pose === 'lying') inner.rotation.set(-Math.PI / 2, 0, 0);
+    else if (pose === 'upright-facing') inner.rotation.set(-0.25, 0.35, 0);
+    pivot.updateMatrixWorld(true);
+    const after = new THREE.Box3().setFromObject(pivot);
+    inner.position.y = -after.min.y;
+    pivot.userData.height = after.max.y - after.min.y;
+    return pivot;
+  }
+
+  /** Volumen invisible y más grueso para coger objetos finos o pequeños (la pluma, las gemas). */
+  addGrip(object, geometry, position = v3(0, 0, 0), rotation = null) {
+    this.gripMat ??= this.own(new THREE.MeshBasicMaterial({ visible: false }));
+    const grip = new THREE.Mesh(this.own(geometry), this.gripMat);
+    grip.position.copy(position);
+    if (rotation) grip.rotation.copy(rotation);
+    grip.castShadow = false;
+    object.add(grip);
+    return grip;
+  }
+
+  /** Brillo cálido al pasar por encima (en los materiales propios del objeto). */
+  setHighlight(object, amount) {
+    if (!object) return;
+    const prev = this.highlights.get(object) ?? 0;
+    if (Math.abs(prev - amount) < 0.001) return;
+    this.highlights.set(object, amount);
+    object.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of [o.material].flat()) {
+        if (!m.emissive) continue;
+        m.userData.baseEmissive ??= m.emissive.clone();
+        m.emissive.copy(m.userData.baseEmissive).lerp(new THREE.Color(0xffc870), amount * 0.35);
+      }
+    });
+  }
+
+  emit(event) {
+    const res = this.onEvent(event) ?? { ok: false };
+    return res;
+  }
+
+  // ---- Habitación, luces y mesa ---------------------------------------------------------------------------
 
   buildRoom() {
     const wallTex = this.own(canvasTexture(512, 512, drawWall, { repeat: [3, 2] }));
@@ -354,7 +387,7 @@ export class WorkshopScene {
     spill.position.set(-1.05, 1.78, -1.15);
     this.scene.add(spill);
 
-    // Estantería al fondo, para dar profundidad (en la fase 1 tendrá los proyectos)
+    // Estantería grande al fondo, para dar profundidad
     this.place('bookcase', 1.7, -1.12, { y: 0, rotY: -0.12 });
     this.place('shelf', -0.25, -1.3, { y: 1.55 });
     this.place('potion_alt', -0.55, -1.2, { y: 1.55 });
@@ -382,21 +415,26 @@ export class WorkshopScene {
 
     // Acento del tema, detrás del soporte: perfila el objeto con el color del tema
     this.accent = new THREE.PointLight(cssColor('--accent', '#8b6fb8'), 2.2, 1.4, 2);
-    this.accent.position.set(STAND.x, TABLE_Y + 0.45, STAND.z - 0.45);
+    this.accent.position.set(AT.stand[0], TABLE_Y + 0.45, AT.stand[1] - 0.45);
     this.scene.add(this.accent);
+
+    // Luz mágica del ritual (apagada hasta que se canaliza)
+    this.magic = new THREE.PointLight(0xffd88a, 0, 1.2, 2);
+    this.magic.position.set(AT.stand[0], TABLE_Y + 0.35, AT.stand[1]);
+    this.scene.add(this.magic);
   }
 
   /** Una vela encendida: luz puntual cálida, la llama y su halo. */
   addFlame(holder, wick, { light = true, shadow = false, power = 1 } = {}) {
     const pos = new THREE.Vector3(...wick);
     holder.localToWorld(pos);
-    const flameMat = this.flameMat ?? (this.flameMat = this.own(new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false, transparent: true, opacity: 0.95 })));
-    const flameGeo = this.flameGeo ?? (this.flameGeo = this.own(new THREE.SphereGeometry(0.009, 10, 8)));
-    const flame = new THREE.Mesh(flameGeo, flameMat);
+    this.flameMat ??= this.own(new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false, transparent: true, opacity: 0.95 }));
+    this.flameGeo ??= this.own(new THREE.SphereGeometry(0.009, 10, 8));
+    const flame = new THREE.Mesh(this.flameGeo, this.flameMat);
     flame.scale.set(1, 2.4, 1);
     flame.position.copy(pos).add(new THREE.Vector3(0, 0.022, 0));
-    const glowMat = this.glowMat ?? (this.glowMat = this.own(new THREE.SpriteMaterial({ map: this.own(canvasTexture(64, 64, drawGlow)), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
-    const glow = new THREE.Sprite(glowMat);
+    this.glowMat ??= this.own(new THREE.SpriteMaterial({ map: this.own(canvasTexture(64, 64, drawGlow)), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    const glow = new THREE.Sprite(this.glowMat);
     glow.scale.setScalar(0.16);
     glow.position.copy(flame.position);
     this.scene.add(flame, glow);
@@ -420,113 +458,709 @@ export class WorkshopScene {
     const table = this.place('table', 0, 0, { y: 0 });
     const box = new THREE.Box3().setFromObject(table);
     this.tableFront = box.max.z;
+    this.tableBox = box;
 
-    // Izquierda: el libro de fórmulas, cerrado, y libros apilados detrás
-    this.book = this.place('book', -0.78, 0.12, { rotY: 0.35, scale: 1.35 });
-    this.book.position.y += 0.03 * 1.35;
-    this.place('book_stack', -1.05, -0.28, { rotY: -0.4 });
-    this.place('scroll_alt', -0.5, -0.32, { rotY: 1.2 });
+    // Fondo: libros apilados y un pergamino suelto
+    this.place('book_stack', -1.2, -0.36, { rotY: -0.4 });
+    this.place('scroll_alt', -1.18, 0.38, { rotY: 1.2 });
+    this.place('scroll', 1.12, 0.32, { rotY: -0.5 });
+    this.place('scroll', 1.18, 0.24, { rotY: -0.35 });
+    this.place('potion', 1.25, -0.38);
 
-    // Derecha: tintero con la pluma, pergaminos y un frasco
-    this.inkwell = makeInkwell();
-    this.inkwell.position.set(0.68, TABLE_Y, 0.04);
-    this.scene.add(this.inkwell);
-    this.quill = makeQuill();
-    this.quill.position.set(0.68, TABLE_Y + 0.03, 0.04);
-    this.quill.rotation.set(-0.12, 0.5, -0.42);
-    this.scene.add(this.quill);
-    this.place('scroll', 0.92, 0.26, { rotY: -0.5 });
-    this.place('scroll', 0.98, 0.18, { rotY: -0.35 });
-    this.place('potion', 1.12, -0.18);
-
-    // Velas: un candelabro triple al fondo a la izquierda (luz principal, con sombras) y dos sueltas
-    const triple = this.place('candlestick_triple', -0.55, -0.22, { rotY: 0.15 });
+    // Velas: candelabro triple a la izquierda (luz principal, con sombras), uno sencillo y una vela suelta
+    const triple = this.place('candlestick_triple', -0.8, -0.32, { rotY: 0.15 });
     triple.updateMatrixWorld(true);
     WICKS.candlestick_triple.forEach((w, i) => this.addFlame(triple, w, { light: i === 0, shadow: i === 0, power: 1.6 }));
-    const single = this.place('candlestick', 0.95, -0.1, { rotY: -0.6 });
+    const single = this.place('candlestick', 0.98, -0.24, { rotY: -0.6 });
     single.updateMatrixWorld(true);
     this.addFlame(single, WICKS.candlestick[0], { light: true, power: 0.9 });
-    const stub = this.place('candle', 0.32, -0.3);
-    stub.updateMatrixWorld(true);
-    this.addFlame(stub, WICKS.candle[0], { light: true, power: 0.5 });
+    this.stubCandle = this.place('candle', 1.16, 0.02);
+    this.stubCandle.updateMatrixWorld(true);
+    this.addFlame(this.stubCandle, WICKS.candle[0], { light: true, power: 0.5 });
 
     // Camino de mesa del color del tema, bajo el soporte
     const front = (this.tableFront ?? 0.55) + 0.003;
-    this.runner = makeRunner(cssColor('--velvet', '#613f75').multiplyScalar(0.5), front + 0.45, 0.16);
-    this.runner.position.set(STAND.x, TABLE_Y + 0.006, front);
+    this.runner = this.ownTree(makeRunner(cssColor('--velvet', '#613f75').multiplyScalar(0.5), front + 0.45, 0.16));
+    this.runner.position.set(AT.stand[0], TABLE_Y + 0.006, front);
     this.scene.add(this.runner);
-    for (const thing of [this.inkwell, this.runner]) thing.traverse((o) => o.isMesh && this.own(o.geometry, o.material));
 
     // Soporte central
-    this.stand = makeStand(cssColor('--velvet', '#613f75'));
-    this.stand.position.set(STAND.x, TABLE_Y, STAND.z);
+    this.stand = this.ownTree(makeStand(cssColor('--velvet', '#613f75')));
+    this.stand.position.copy(onTable(AT.stand));
     this.scene.add(this.stand);
-    this.stand.traverse((o) => {
-      if (o.isMesh) this.own(o.geometry, o.material);
-    });
-    this.quill.traverse((o) => {
-      if (o.isMesh) this.own(o.geometry, o.material);
-    });
+
+    // Estantería del fondo: abajo el inventario, arriba los proyectos
+    this.rack = this.ownTree(makeRack(1.02, 0.17));
+    this.rack.position.copy(onTable(AT.rack));
+    this.scene.add(this.rack);
+
+    // Libro de fórmulas, abierto sobre la mesa (clic → páginas)
+    this.book = this.sized('book_open', 0.34, 'upright') ?? this.sized('book', 0.3, 'upright');
+    this.book.position.copy(onTable(AT.book));
+    this.book.rotation.y = 0.35;
+    this.scene.add(this.book);
+
+    // Tintero y pluma
+    this.inkwell = this.ownTree(makeInkwell());
+    this.inkwell.position.copy(onTable(AT.inkwell));
+    this.scene.add(this.inkwell);
+    this.quill = this.ownTree(makeQuill());
+    this.addGrip(this.quill, new THREE.CylinderGeometry(0.022, 0.022, 0.34, 8), v3(0, 0.17, 0));
+    this.scene.add(this.quill);
+    this.quillPose('inkwell', true);
+
+    // Reloj de arena
+    this.hourglass = this.ownTree(makeHourglass());
+    this.hourglass.position.copy(onTable(AT.hourglass));
+    this.scene.add(this.hourglass);
   }
 
-  /** Prepara un modelo para el soporte: lo escala, lo centra y lo pone en su postura. */
-  heroFor(id, kind = 'small') {
-    const raw = this.clone(id);
-    if (!raw) return null;
-    const spec = HERO[kind] ?? HERO.small;
-    const pivot = new THREE.Group();
-    const inner = new THREE.Group();
-    inner.add(raw);
-    pivot.add(inner);
-    const box = new THREE.Box3().setFromObject(raw);
-    const size = box.getSize(new THREE.Vector3());
-    const longest = Math.max(size.x, size.y, size.z);
-    raw.scale.setScalar(spec.size / longest);
-    box.setFromObject(raw);
-    const center = box.getCenter(new THREE.Vector3());
-    raw.position.sub(center);
-    if (spec.pose === 'lying') {
-      inner.rotation.set(-Math.PI / 2, 0, 0);
-      pivot.rotation.y = 0.62;
-    } else if (spec.pose === 'upright-facing') {
-      inner.rotation.set(-0.25, 0.35, 0);
+  buildRitual() {
+    const accent = cssColor('--accent', '#8b6fb8');
+
+    // Círculo de tiza con los huecos de las gemas
+    this.circle = makeChalkCircle(CIRCLE_R, CIRCLE_SLOTS);
+    this.ownTree(this.circle);
+    this.circle.position.copy(onTable(AT.stand, 0.0075));
+    this.scene.add(this.circle);
+    this.slotWorld = this.circle.userData.slots.map((p) => p.clone().add(this.circle.position));
+    this.slotWorld.forEach((p, i) => {
+      const glow = this.ownTree(makeGlowDisc(0.035, '#f3d38a'));
+      glow.position.copy(p).setY(TABLE_Y + 0.009);
+      this.scene.add(glow);
+      this.interaction.addZone(`slot:${i}`, {
+        position: p,
+        radius: 0.045,
+        glow,
+        active: () => this.ritual.state === STATES.COMPONENTS,
+        accepts: (dragId) => dragId.startsWith('gem:') && ![...this.gemSlots.values()].includes(i),
+      });
+    });
+
+    // Anillo de runas que se llena al canalizar
+    this.runeRing = this.ownTree(makeRuneRing(0.232, 0.29, '#f3d38a'));
+    this.runeRing.position.copy(onTable(AT.stand, 0.011));
+    this.runeRing.visible = false;
+    this.scene.add(this.runeRing);
+
+    // Zona del soporte (objetos de la estantería y el pergamino escrito)
+    const standGlow = this.ownTree(makeGlowDisc(0.2, '#f3d38a'));
+    standGlow.position.copy(onTable(AT.stand, 0.106));
+    this.scene.add(standGlow);
+    this.interaction.addZone('stand', {
+      position: onTable(AT.stand),
+      radius: 0.16,
+      glow: standGlow,
+      accepts: (dragId) =>
+        ((dragId.startsWith('shelf:') || dragId.startsWith('book:')) && [STATES.IDLE, STATES.PLACED].includes(this.ritual.state)) ||
+        (dragId === 'scroll' && this.ritual.state === STATES.COMPONENTS),
+    });
+
+    // Tintero (la pluma se moja ahí)
+    const inkGlow = this.ownTree(makeGlowDisc(0.05, '#9fc0ff'));
+    inkGlow.position.copy(onTable(AT.inkwell, 0.07));
+    this.scene.add(inkGlow);
+    this.interaction.addZone('inkwell', { position: onTable(AT.inkwell), radius: 0.06, glow: inkGlow, accepts: (id) => id === 'quill' });
+
+    // Pergamino que se escribe
+    this.scroll = makeWritingScroll(0.4, this.fontFamily);
+    this.ownTree(this.scroll);
+    this.scroll.position.copy(onTable(AT.scroll, 0.012));
+    this.scroll.visible = false;
+    this.scene.add(this.scroll);
+
+    // Bandeja de gemas (propiedades menores) y viales (las propias del libro)
+    this.tray = this.ownTree(makeTray(7, 2, 0.054));
+    this.tray.position.copy(onTable(AT.tray));
+    this.tray.rotation.y = -0.12;
+    this.scene.add(this.tray);
+    const trayGlow = this.ownTree(makeGlowDisc(0.16, '#f3d38a'));
+    trayGlow.position.copy(onTable(AT.tray, 0.04));
+    this.scene.add(trayGlow);
+    this.interaction.addZone('tray', { position: onTable(AT.tray), radius: 0.12, glow: trayGlow, accepts: (id) => id.startsWith('gem:') && this.gemSlots.has(id.slice(4)) });
+
+    // Oro: el montón de monedas y el cuenco
+    this.bowl = this.ownTree(makeBowl());
+    this.bowl.position.copy(onTable(AT.bowl));
+    this.scene.add(this.bowl);
+    this.bowlLight = this.ownTree(makeGlowDisc(0.07, '#ffd88a'));
+    this.bowlLight.position.copy(onTable(AT.bowl, 0.03));
+    this.scene.add(this.bowlLight);
+    const bowlGlow = this.ownTree(makeGlowDisc(0.1, '#ffd88a'));
+    bowlGlow.position.copy(onTable(AT.bowl, 0.07));
+    this.scene.add(bowlGlow);
+    this.interaction.addZone('bowl', { position: onTable(AT.bowl), radius: 0.09, glow: bowlGlow, accepts: (id) => id === 'coins' });
+    this.coins = this.sized('coins', 0.16, 'upright');
+    if (this.coins) {
+      this.coins.position.copy(onTable(AT.coins));
+      this.scene.add(this.coins);
+      this.interaction.addDraggable('coins', this.coins, {
+        label: 'Gold for the project',
+        enabled: () => this.ritual.state === STATES.COMPONENTS && !this.ritual.paid,
+        homeY: TABLE_Y,
+      });
     }
-    // Apoyado sobre el cojín (los anillos, algo levantados como en un expositor)
-    pivot.updateMatrixWorld(true);
-    const after = new THREE.Box3().setFromObject(pivot);
-    pivot.userData.lift = -after.min.y + (spec.pose === 'upright-facing' ? 0.01 : 0.004);
-    return pivot;
+
+    // Pluma: se coge y se moja en el tintero
+    this.interaction.addDraggable('quill', this.quill, {
+      label: 'Quill',
+      enabled: () => this.ritual.state === STATES.DRY,
+      homeY: TABLE_Y + 0.01,
+      lift: 0.1,
+    });
+    this.interaction.addDraggable('scroll', this.scroll, {
+      label: 'The written scroll',
+      enabled: () => this.ritual.state === STATES.COMPONENTS,
+      homeY: TABLE_Y + 0.012,
+      lift: 0.14,
+    });
+
+    // Escribir: mantener pulsado sobre el pergamino (doble clic lo termina de golpe)
+    this.interaction.addHold('write', {
+      objects: () => [this.scroll],
+      label: 'Hold to write',
+      enabled: () => this.ritual.state === STATES.WET,
+      duration: 3,
+      decay: 0,
+      onProgress: (p, pressed) => this.writeTo(p, pressed),
+      onComplete: () => this.finishWriting(),
+      onDouble: () => this.finishWriting(),
+    });
+
+    // Canalizar: mantener pulsado sobre el objeto
+    this.interaction.addHold('channel', {
+      objects: () => [this.stand, this.hero].filter(Boolean),
+      label: 'Hold to channel',
+      enabled: () => this.ritual.state === STATES.CHANNEL,
+      duration: 1.5,
+      decay: 0.5,
+      onProgress: (p, pressed) => {
+        this.runeRing.userData.mat.uniforms.uProgress.value = p;
+        this.magic.intensity = p * 2.4;
+        if (pressed && Math.random() < 0.3) this.fx.burst(this.heroTop(), { count: 2, speed: 0.08, up: 0.25, size: 0.008, life: 0.8 });
+      },
+      onComplete: () => this.emit({ type: 'CHANNEL_FULL' }),
+    });
+
+    // El libro y el reloj se abren con un clic
+    this.interaction.addClick('book', { objects: () => [this.book].filter(Boolean), label: 'Formula book', onClick: () => this.onBook() });
+    void accent;
   }
 
-  /** Cambia el objeto del soporte con una pequeña transición (baja el anterior y sube el nuevo). */
-  showItem(id, kind) {
-    const next = this.heroFor(id, kind);
-    if (!next) return;
-    const prev = this.item;
-    const top = TABLE_Y + this.stand.userData.top;
-    next.position.set(STAND.x, top + next.userData.lift + 0.12, STAND.z);
-    next.scale.setScalar(0.001);
-    this.scene.add(next);
-    this.item = next;
-    const dur = this.reducedMotion ? 1 : 420;
+  // ---- Datos de la ficha: estantería, gemas ----------------------------------------------------------------
+
+  /**
+   * @param {{ shelfItems: { id: string, name: string, item: object }[], projects: object[], minorProps: object[] }} data
+   */
+  setData(data) {
+    this.data = { ...this.data, ...data };
+    this.syncShelfLow();
+    this.syncShelfHigh();
+    this.syncGems();
+    this.syncRitualObjects(false);
+    this.wake();
+  }
+
+  shelfSlot(level, i, n) {
+    const { lowTop, highTop, width } = this.rack.userData;
+    const usable = width - 0.1;
+    const x = AT.rack[0] - usable / 2 + (usable * (i + 0.5)) / Math.max(n, SHELF_SLOTS);
+    return v3(x, TABLE_Y + (level === 'low' ? lowTop : highTop), AT.rack[1] + 0.01);
+  }
+
+  syncShelfLow() {
+    const want = this.data.shelfItems.slice(0, SHELF_SLOTS);
+    const ids = new Set(want.map((s) => `shelf:${s.id}`));
+    for (const [id, entry] of this.shelfLow) {
+      if (!ids.has(id)) {
+        this.scene.remove(entry.object);
+        this.interaction.removeDraggable(id);
+        this.shelfLow.delete(id);
+      }
+    }
+    want.forEach((s, i) => {
+      const id = `shelf:${s.id}`;
+      const home = this.shelfSlot('low', i, want.length);
+      let entry = this.shelfLow.get(id);
+      if (!entry) {
+        const { id: modelId, kind } = modelFor(s.item);
+        const object = this.sized(modelId, SHELF_SIZE[kind], kind === 'ring' ? 'upright-facing' : 'upright');
+        if (!object) return;
+        object.rotation.y = kind === 'long' ? 0.9 : 0;
+        if (kind === 'long') object.children[0].rotation.z = -0.35; // armas largas, apoyadas inclinadas
+        this.scene.add(object);
+        entry = { object, kind, item: s };
+        this.shelfLow.set(id, entry);
+        object.position.copy(home);
+        this.interaction.addDraggable(id, object, {
+          label: s.name,
+          enabled: () => [STATES.IDLE, STATES.PLACED].includes(this.ritual.state) && entry.object.visible,
+          homeY: home.y,
+          lift: 0.16,
+        });
+      }
+      this.interaction.setHome(id, home);
+      if (!this.interaction.drag || this.interaction.drag.id !== id) entry.object.position.copy(home);
+    });
+  }
+
+  syncShelfHigh() {
+    const projects = this.data.projects.slice(0, SHELF_SLOTS);
+    const ids = new Set(projects.map((p) => p.id));
+    for (const [id, entry] of this.shelfHigh) {
+      if (!ids.has(id)) {
+        this.scene.remove(entry.object, entry.ring);
+        this.shelfHigh.delete(id);
+      }
+    }
+    projects.forEach((p, i) => {
+      const home = this.shelfSlot('high', i, projects.length);
+      let entry = this.shelfHigh.get(p.id);
+      if (!entry) {
+        const { id: modelId, kind } = modelFor(p.baseItem, { tattoo: p.category === 'tattoo' });
+        const object = this.sized(modelId, SHELF_SIZE[kind], kind === 'ring' ? 'upright-facing' : 'upright');
+        if (!object) return;
+        if (kind === 'long') object.children[0].rotation.z = -0.35;
+        const ring = this.ownTree(makeRuneRing(0.034, 0.05, '#f3d38a'));
+        ring.userData.mat.uniforms.uBase.value = 0.35;
+        this.scene.add(object, ring);
+        entry = { object, ring, shown: 0 };
+        this.shelfHigh.set(p.id, entry);
+        if (this.pendingArrival) {
+          // Recién sellado: aparece con un destello
+          this.fx.burst(home.clone().setY(home.y + 0.05), { count: 30, speed: 0.15, size: 0.01 });
+          this.pendingArrival = false;
+        }
+      }
+      entry.object.position.copy(home);
+      entry.ring.position.copy(home).setY(home.y + 0.002);
+      const target = p.progress ?? 0;
+      if (Math.abs(target - entry.shown) > 0.001) {
+        const from = entry.shown;
+        entry.shown = target;
+        this.tween(this.reducedMotion ? 1 : 900, (t) => (entry.ring.userData.mat.uniforms.uProgress.value = lerp(from, target, easeInOut(t))));
+      }
+      entry.ring.userData.mat.uniforms.uGlow.value = p.status === 'done' ? 1 : 0;
+    });
+  }
+
+  syncGems() {
+    const props = this.data.minorProps.slice(0, 14);
+    const ids = new Set(props.map((p) => `gem:${p.id}`));
+    for (const [id, entry] of this.gems) {
+      if (!ids.has(id)) {
+        this.scene.remove(entry.object);
+        this.interaction.removeDraggable(id);
+        this.gems.delete(id);
+      }
+    }
+    const slots = this.tray.userData.slots;
+    this.tray.updateMatrixWorld(true);
+    props.forEach((p, i) => {
+      const id = `gem:${p.id}`;
+      if (this.gems.has(id)) return;
+      const model = p.official ? ['gem', 'gem_alt', 'gem_round'][i % 3] : 'vial';
+      const object = this.sized(model, p.official ? 0.042 : 0.05, 'upright');
+      if (!object) return;
+      const color = new THREE.Color(gemColor(p.id));
+      object.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const m of [o.material].flat()) {
+          if (m.color) m.color.lerp(color, 0.75);
+          if (m.emissive) {
+            m.emissive.copy(color).multiplyScalar(0.12);
+            m.userData.baseEmissive = m.emissive.clone();
+          }
+        }
+      });
+      this.addGrip(object, new THREE.SphereGeometry(0.03, 8, 6), v3(0, 0.02, 0));
+      const home = this.tray.localToWorld(slots[i % slots.length].clone());
+      object.position.copy(home);
+      object.rotation.y = i * 0.7;
+      this.scene.add(object);
+      this.gems.set(id, { object, home, prop: p });
+      this.interaction.addDraggable(id, object, {
+        label: `${p.name} — ${p.description ?? ''}`.trim(),
+        enabled: () => this.ritual.state === STATES.COMPONENTS,
+        homeY: home.y,
+        lift: 0.1,
+      });
+    });
+  }
+
+  // ---- Gestos → eventos del ritual ------------------------------------------------------------------------
+
+  handleHover(info) {
+    for (const [obj] of this.highlights) this.setHighlight(obj, 0);
+    if (info) {
+      const target =
+        info.kind === 'drag'
+          ? this.interaction.draggables.get(info.id)?.object
+          : info.kind === 'hold'
+            ? info.id === 'write'
+              ? this.scroll
+              : this.hero
+            : info.id === 'book'
+              ? this.book
+              : null;
+      this.setHighlight(target, 1);
+    }
+    this.onHoverInfo(info);
+    this.wake();
+  }
+
+  /** Se ha soltado algo en una zona: ¿lo acepta el ritual? (si no, vuelve a su sitio) */
+  handleDrop(dragId, zoneId) {
+    if (dragId.startsWith('shelf:') && zoneId === 'stand') {
+      const entry = this.shelfLow.get(dragId);
+      const res = this.emit({ type: 'PLACE_ITEM', itemId: dragId.slice(6) });
+      if (!res.ok) return false;
+      entry.object.visible = false;
+      entry.object.position.copy(this.interaction.draggables.get(dragId).home);
+      return true;
+    }
+    if (dragId.startsWith('book:') && zoneId === 'stand') return this.emit({ type: 'PLACE_ITEM', itemId: dragId.slice(5) }).ok;
+    if (dragId === 'quill' && zoneId === 'inkwell') return this.emit({ type: 'DIP_QUILL' }).ok;
+    if (dragId === 'coins' && zoneId === 'bowl') return this.emit({ type: 'PAY_GOLD' }).ok;
+    if (dragId === 'scroll' && zoneId === 'stand') return this.emit({ type: 'SCROLL_ON_ITEM' }).ok;
+    if (dragId.startsWith('gem:') && zoneId.startsWith('slot:')) {
+      const propId = dragId.slice(4);
+      const gem = this.gems.get(dragId);
+      const res = this.emit({ type: 'ADD_MINOR', prop: gem.prop });
+      if (!res.ok) return false;
+      this.gemSlots.set(propId, Number(zoneId.slice(5)));
+      this.syncRitualObjects(true);
+      return true;
+    }
+    if (dragId.startsWith('gem:') && zoneId === 'tray') {
+      const res = this.emit({ type: 'REMOVE_MINOR', id: dragId.slice(4) });
+      return res.ok;
+    }
+    return false;
+  }
+
+  /** Al soltar: lo que se sacó del libro desaparece (al encajar en el soporte, o al volver al libro). */
+  handleRelease(dragId, accepted) {
+    if (!dragId.startsWith('book:') || this.bookDrag?.id !== dragId) return;
+    const { object } = this.bookDrag;
+    this.bookDrag = null;
+    const remove = () => {
+      this.interaction.removeDraggable(dragId);
+      this.scene.remove(object);
+    };
+    if (accepted) remove();
+    else this.after(460, remove);
+  }
+
+  /** Arrastrar desde la página del libro: el objeto aparece sobre el libro y sigue al puntero. */
+  dragFromBook(item, event) {
+    if (this.bookDrag) this.handleRelease(this.bookDrag.id, true);
+    const id = `book:${item.id}`;
+    const { id: modelId, kind } = modelFor(item);
+    const object = this.sized(modelId, SHELF_SIZE[kind] * 1.4, kind === 'ring' ? 'upright-facing' : 'upright');
+    if (!object) return;
+    const home = onTable(AT.book, 0.3);
+    object.position.copy(home);
+    this.scene.add(object);
+    this.bookDrag = { id, object };
+    this.interaction.addDraggable(id, object, { label: item.name, homeY: TABLE_Y, lift: 0.16 });
+    this.interaction.setHome(id, home);
+    this.interaction.setPointer(event);
+    this.interaction.startDrag(id, false);
+    const p = this.interaction.planePoint(TABLE_Y + 0.16);
+    if (p) this.interaction.drag.target.copy(p);
+  }
+
+  // ---- Estado del ritual → escena -------------------------------------------------------------------------
+
+  /** Sigue el estado del ritual: coloca el objeto, el pergamino, la pluma, las gemas y el oro. */
+  setRitual(ritual) {
+    const prev = this.ritual;
+    this.ritual = ritual;
+    this.interaction.refreshHover();
+    const was = prev.state;
+    const now = ritual.state;
+
+    // Objeto en el soporte
+    const key = START.includes(now) ? (ritual.draft.category === 'tattoo' ? 'tattoo' : ritual.draft.baseItem?._id ?? null) : null;
+    if (key !== this.heroKey) {
+      if (was === STATES.CHANNEL && now === STATES.IDLE) this.playSeal();
+      else this.swapHero(key, ritual.draft);
+    }
+    // Lo que está en el soporte no está en la estantería
+    for (const [id, entry] of this.shelfLow) entry.object.visible = id.slice(6) !== key;
+
+    this.syncRitualObjects(true, prev);
+    if (was !== now && this.interaction.holds.get('channel')) this.interaction.resetHold('channel');
+    this.wake();
+  }
+
+  /** Coloca el pergamino, la pluma, las gemas, las monedas y el anillo según el estado. */
+  syncRitualObjects(animate, prev = this.ritual) {
+    const r = this.ritual;
+    const s = r.state;
+    const was = prev.state;
+    const writing = [STATES.DRY, STATES.WET, STATES.COMPONENTS, STATES.CHANNEL].includes(s);
+
+    // Pergamino
+    if (writing && !this.scroll.visible) {
+      this.scroll.visible = true;
+      this.scroll.userData.setBurn(0);
+      this.scroll.position.copy(onTable(AT.scroll, 0.012));
+      this.scroll.rotation.set(0, 0, 0);
+      this.interaction.setHome('scroll', this.scroll.position, this.scroll.rotation);
+      if (animate && !this.reducedMotion) {
+        this.scroll.scale.set(0.05, 1, 1);
+        this.tween(500, (t) => this.scroll.scale.set(lerp(0.05, 1, easeOut(t)), 1, 1));
+      }
+    }
+    if (writing) {
+      const text = inscriptionText(r.draft);
+      const sig = `${r.draft.name}|${text}`;
+      if (sig !== this.scrollSig) {
+        this.scrollSig = sig;
+        this.scroll.userData.setText(r.draft.name || 'Enchantment', text);
+        this.written = 0;
+        this.interaction.resetHold('write');
+        this.interaction.holds.get('write').duration = Math.max(1.2, this.scroll.userData.charCount / WRITE_CHARS_PER_S);
+      }
+      if ([STATES.COMPONENTS, STATES.CHANNEL].includes(s)) this.scroll.userData.setProgress(1);
+    } else if (this.scroll.visible && !this.burning) {
+      this.scroll.visible = false;
+      this.scrollSig = null;
+    }
+
+    // Pergamino sobre el objeto al canalizar
+    if (s === STATES.CHANNEL && was !== STATES.CHANNEL) {
+      const from = this.scroll.position.clone();
+      const to = this.heroTop().add(v3(0, 0.08, 0.02));
+      this.tween(this.reducedMotion ? 1 : 500, (t) => {
+        this.scroll.position.lerpVectors(from, to, easeInOut(t));
+        this.scroll.rotation.x = lerp(0, 0.35, t);
+      });
+      this.runeRing.visible = true;
+      this.runeRing.userData.mat.uniforms.uProgress.value = 0;
+      this.runeRing.userData.mat.uniforms.uGlow.value = 0;
+    }
+    if (s === STATES.COMPONENTS && was === STATES.CHANNEL) {
+      // Cancelado: el pergamino vuelve a su sitio
+      const from = this.scroll.position.clone();
+      const home = onTable(AT.scroll, 0.012);
+      this.tween(400, (t) => {
+        this.scroll.position.lerpVectors(from, home, easeInOut(t));
+        this.scroll.rotation.x = lerp(0.35, 0, t);
+      });
+      this.runeRing.visible = false;
+      this.magic.intensity = 0;
+    }
+    if (s !== STATES.CHANNEL && !this.burning) this.runeRing.visible = false;
+
+    // Pluma
+    if (s === STATES.DRY && was !== STATES.DRY) this.quillPose('rest', !animate);
+    else if (s === STATES.WET && was !== STATES.WET) this.quillPose('write', !animate);
+    else if (![STATES.DRY, STATES.WET].includes(s) && [STATES.DRY, STATES.WET].includes(was)) this.quillPose('inkwell', !animate);
+    else if (s === STATES.IDLE && was === STATES.IDLE) this.quillPose('inkwell', true);
+    this.quill.userData.nibMat.emissive?.setHex(s === STATES.WET ? 0x223355 : 0x000000);
+
+    // Gemas: en su hueco del círculo si están en el borrador; si no, en la bandeja
+    const inDraft = new Set((r.draft.minorProperties ?? []).map((m) => m.id));
+    for (const id of [...this.gemSlots.keys()]) if (!inDraft.has(id)) this.gemSlots.delete(id);
+    const used = new Set(this.gemSlots.values());
+    for (const id of inDraft) {
+      if (this.gemSlots.has(id) || !this.gems.has(`gem:${id}`)) continue;
+      const free = [...Array(CIRCLE_SLOTS).keys()].find((i) => !used.has(i));
+      if (free === undefined) continue;
+      this.gemSlots.set(id, free);
+      used.add(free);
+    }
+    for (const [gid, gem] of this.gems) {
+      const slot = this.gemSlots.get(gid.slice(4));
+      const home = slot === undefined ? gem.home : this.slotWorld[slot].clone().setY(TABLE_Y + 0.008);
+      const moved = !this.interaction.draggables.get(gid)?.home.equals(home);
+      this.interaction.setHome(gid, home);
+      if (moved && this.interaction.drag?.id !== gid) {
+        const from = gem.object.position.clone();
+        if (animate && !this.reducedMotion) {
+          this.tween(380, (t) => {
+            gem.object.position.lerpVectors(from, home, easeOut(t));
+            gem.object.position.y += Math.sin(t * Math.PI) * 0.04;
+          });
+          if (slot !== undefined) this.after(380, () => this.fx.burst(home.clone().setY(home.y + 0.02), { count: 14, color: gemColor(gid.slice(4)), speed: 0.12, size: 0.008 }));
+        } else gem.object.position.copy(home);
+      }
+    }
+
+    // Oro: el montón se funde en el cuenco al pagar; vuelve al empezar otro ritual
+    if (this.coins) {
+      const showCoins = !r.paid;
+      if (r.paid && !this.coinsMelted) {
+        this.coinsMelted = true;
+        if (animate) {
+          const from = this.coins.position.clone();
+          this.melting = true;
+          this.fx.rise(from, onTable(AT.bowl, 0.05), { count: 70 });
+          this.tween(this.reducedMotion ? 1 : 700, (t) => this.coins.scale.setScalar(Math.max(0.001, 1 - easeInOut(t))), () => {
+            this.melting = false;
+            this.coins.visible = false;
+          });
+        }
+      } else if (showCoins && this.coinsMelted) {
+        this.coinsMelted = false;
+        this.coins.visible = true;
+        this.coins.scale.setScalar(1);
+        this.coins.position.copy(onTable(AT.coins));
+      }
+      this.bowlLight.material.opacity = r.paid ? 0.55 : 0;
+      // Solo durante un ritual de inicio (es el oro de ese proyecto)
+      if (!this.melting) this.coins.visible = showCoins && START.includes(s) && s !== STATES.CHANNEL;
+    }
+  }
+
+  /** Cambia el objeto del soporte: baja el anterior y el nuevo encaja con un golpe y polvo de luz. */
+  swapHero(key, draft) {
+    const prev = this.hero;
+    this.heroKey = key;
+    this.hero = null;
     if (prev) {
       const from = prev.position.y;
-      this.tween(dur * 0.6, (t) => {
-        prev.scale.setScalar(1 - easeInOut(t));
+      this.tween(this.reducedMotion ? 1 : 260, (t) => {
+        prev.scale.setScalar(Math.max(0.001, 1 - easeInOut(t)));
         prev.position.y = from - 0.05 * t;
       }, () => this.scene.remove(prev));
     }
-    this.tween(dur, (t) => {
-      const e = easeOut(t);
-      next.scale.setScalar(Math.max(0.001, e));
-      next.position.y = top + next.userData.lift + 0.12 * (1 - e);
+    if (!key) return;
+    const { id, kind } = modelFor(draft.baseItem, { tattoo: draft.category === 'tattoo' });
+    const spec = HERO[kind] ?? HERO.small;
+    const next = this.sized(id, spec.size, spec.pose);
+    if (!next) return;
+    if (spec.pose === 'lying') next.rotation.y = 0.62;
+    const top = TABLE_Y + this.stand.userData.top;
+    next.position.set(AT.stand[0], top + 0.16, AT.stand[1]);
+    this.scene.add(next);
+    this.hero = next;
+    if (this.reducedMotion) {
+      next.position.y = top;
+      return;
+    }
+    next.scale.setScalar(0.85);
+    this.tween(360, (t) => {
+      next.position.y = top + 0.16 * (1 - easeOut(t) ** 2);
+      next.scale.setScalar(lerp(0.85, 1, easeOutBack(t)));
+    }, () => {
+      this.fx.burst(v3(AT.stand[0], top + 0.01, AT.stand[1]), { count: 46, speed: 0.4, up: 0.35 });
+      this.shake = 0.18;
     });
-    this.wake();
   }
+
+  /** Punto justo encima del objeto del soporte. */
+  heroTop() {
+    const top = TABLE_Y + this.stand.userData.top;
+    return v3(AT.stand[0], top + (this.hero?.userData.height ?? 0.05), AT.stand[1]);
+  }
+
+  /** Sellado: el pergamino arde en runas que envuelven el objeto, que se eleva y vuela a la estantería. */
+  playSeal() {
+    const hero = this.hero;
+    this.hero = null;
+    this.heroKey = null;
+    this.burning = true;
+    this.pendingArrival = true;
+    const ring = this.runeRing.userData.mat.uniforms;
+    ring.uGlow.value = 1;
+    this.magic.intensity = 2.6;
+    const center = this.heroTop();
+    const fast = this.reducedMotion;
+    this.tween(fast ? 1 : 1000, (t) => this.scroll.userData.setBurn(t), () => {
+      this.scroll.visible = false;
+      this.scroll.userData.setBurn(0);
+      this.scrollSig = null;
+      this.burning = false;
+    });
+    this.fx.swirl(center.clone().setY(center.y - 0.05), { count: 90, radius: 0.2 });
+    if (!hero) return;
+    const from = hero.position.clone();
+    const peak = from.clone().add(v3(0, 0.22, 0));
+    const shelf = this.shelfSlot('high', Math.min(this.data.projects.length, SHELF_SLOTS - 1), Math.max(this.data.projects.length + 1, 1));
+    this.tween(fast ? 1 : 1100, (t) => {
+      hero.position.lerpVectors(from, peak, easeOut(t));
+      hero.rotation.y += 0.03;
+      ring.uGlow.value = 1 - t * 0.6;
+    }, () => {
+      const p0 = hero.position.clone();
+      this.tween(fast ? 1 : 800, (t) => {
+        const e = easeInOut(t);
+        hero.position.lerpVectors(p0, shelf, e);
+        hero.position.y += Math.sin(e * Math.PI) * 0.12;
+        hero.scale.setScalar(lerp(1, 0.35, e));
+        this.magic.intensity = 2.6 * (1 - e);
+      }, () => {
+        this.scene.remove(hero);
+        this.runeRing.visible = false;
+        ring.uGlow.value = 0;
+        this.magic.intensity = 0;
+      });
+    });
+  }
+
+  // ---- Pluma y escritura ----------------------------------------------------------------------------------
+
+  /** Coloca la pluma: en el tintero, apoyada en la mesa o lista para escribir sobre el pergamino. */
+  quillPose(where, instant = false) {
+    let pos;
+    let rot;
+    if (where === 'inkwell') {
+      pos = onTable(AT.inkwell, 0.03);
+      rot = new THREE.Euler(-0.12, 0.5, -0.42);
+    } else if (where === 'rest') {
+      pos = onTable(AT.quillRest, 0.006);
+      rot = new THREE.Euler(0, 0.4, -Math.PI / 2 + 0.06);
+    } else {
+      pos = this.scroll.localToWorld(this.scroll.userData.setProgress(this.written ?? 0).clone());
+      rot = new THREE.Euler(-0.55, 0.35, -0.3);
+    }
+    this.interaction.setHome('quill', pos, rot);
+    if (instant || this.reducedMotion) {
+      this.quill.position.copy(pos);
+      this.quill.rotation.copy(rot);
+      return;
+    }
+    const from = this.quill.position.clone();
+    const fromRot = this.quill.rotation.clone();
+    this.tween(450, (t) => {
+      const e = easeInOut(t);
+      this.quill.position.lerpVectors(from, pos, e);
+      this.quill.position.y += Math.sin(e * Math.PI) * 0.06;
+      this.quill.rotation.set(lerp(fromRot.x, rot.x, e), lerp(fromRot.y, rot.y, e), lerp(fromRot.z, rot.z, e));
+    });
+  }
+
+  /** Mientras se mantiene pulsado: escribe hasta `p` y la punta de la pluma sigue el texto. */
+  writeTo(p, pressed) {
+    if (this.ritual.state !== STATES.WET) return;
+    this.written = Math.max(this.written ?? 0, p);
+    const tip = this.scroll.userData.setProgress(this.written);
+    this.scroll.updateMatrixWorld(true);
+    const world = this.scroll.localToWorld(tip.clone());
+    const bob = pressed ? Math.sin(performance.now() / 45) * 0.004 : 0.02;
+    this.quill.position.set(world.x, world.y + bob, world.z);
+  }
+
+  finishWriting() {
+    if (this.ritual.state !== STATES.WET) return;
+    this.written = 1;
+    this.scroll.userData.setProgress(1);
+    this.emit({ type: 'WRITE_DONE' });
+  }
+
+  // ---- Bucle -----------------------------------------------------------------------------------------------
 
   tween(ms, step, done) {
     this.tweens.push({ start: performance.now(), ms, step, done });
     this.requestRender();
+  }
+
+  after(ms, fn) {
+    this.tween(ms, () => {}, fn);
   }
 
   /** Despierta el bucle: las velas parpadean mientras hay interacción y unos segundos después. */
@@ -551,7 +1185,6 @@ export class WorkshopScene {
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    // En pantallas estrechas, la cámara se acerca al soporte y abre un poco el ángulo
     // En vertical, se abre el ángulo para mantener la anchura de la mesa (sin pasar de 56° para no deformar)
     // y la cámara sube un poco para ver el soporte desde arriba.
     const aspect = w / h;
@@ -560,6 +1193,7 @@ export class WorkshopScene {
     this.camera.fov = narrow ? Math.min(56, (2 * Math.atan(Math.tan(((hfov / 2) * Math.PI) / 180) / aspect) * 180) / Math.PI) : 34;
     this.cameraBase.set(0, narrow ? 2.45 : 2.25, narrow ? 1.95 : 2.0);
     this.camera.updateProjectionMatrix();
+    this.fx.setViewportHeight(h * dpr);
     this.requestRender();
   }
 
@@ -577,20 +1211,20 @@ export class WorkshopScene {
     this.raf = 0;
     if (this.disposed) return;
     // Tope de fotogramas: en pantallas de 120-240 Hz no hace falta dibujar tantas veces
-    const frameMs = this.tweens.length || this.moving ? FRAME_MS_MOVING : FRAME_MS_FLICKER;
+    const frameMs = this.tweens.length || this.moving || this.fx.alive || this.interaction.drag ? FRAME_MS_MOVING : FRAME_MS_FLICKER;
     if (this.lastFrame && now - this.lastFrame < frameMs - 2) {
       this.raf = requestAnimationFrame((t) => this.tick(t));
       return;
     }
+    const dt = Math.min(0.05, this.lastFrame ? (now - this.lastFrame) / 1000 : 0.016);
     this.lastFrame = now;
     let busy = false;
-    // Algo se mueve en la mesa: hay que rehacer las sombras en este fotograma
-    if (this.tweens.length) this.renderer.shadowMap.needsUpdate = true;
 
     // Tweens
+    const moving = this.tweens.length > 0 || !!this.interaction.drag || this.interaction.returning.length > 0;
     for (let i = this.tweens.length - 1; i >= 0; i--) {
       const tw = this.tweens[i];
-      const t = Math.min(1, (now - tw.start) / tw.ms);
+      const t = Math.min(1, Math.max(0, (now - tw.start) / tw.ms));
       tw.step(t);
       if (t >= 1) {
         this.tweens.splice(i, 1);
@@ -599,13 +1233,29 @@ export class WorkshopScene {
     }
     busy ||= this.tweens.length > 0;
 
-    // Paralaje leve con el ratón (como en la baraja)
+    // Gestos (arrastrar, volver a casa, mantener pulsado) y partículas
+    busy = this.interaction.update(dt) || busy;
+    busy = this.fx.update(dt) || busy;
+    // Algo se mueve en la mesa: hay que rehacer las sombras en este fotograma
+    if (moving || this.interaction.drag) this.renderer.shadowMap.needsUpdate = true;
+
+    // Golpe al encajar en el soporte
+    if (this.shake > 0) {
+      this.shake = Math.max(0, this.shake - dt);
+      busy = true;
+    }
+    const shake = this.reducedMotion ? 0 : Math.sin(now / 18) * this.shake * 0.012;
+
+    // Paralaje leve con el ratón (no mientras se arrastra, y nada con "reducir movimiento")
     const k = this.reducedMotion ? 1 : 0.08;
-    this.look.x = lerp(this.look.x, this.pointer.x, k);
-    this.look.y = lerp(this.look.y, this.pointer.y, k);
-    this.moving = Math.abs(this.look.x - this.pointer.x) + Math.abs(this.look.y - this.pointer.y) > 0.002;
+    const px = this.reducedMotion || this.interaction.drag ? this.look.x : this.pointer.x;
+    const py = this.reducedMotion || this.interaction.drag ? this.look.y : this.pointer.y;
+    this.look.x = lerp(this.look.x, px, k);
+    this.look.y = lerp(this.look.y, py, k);
+    this.moving = Math.abs(this.look.x - px) + Math.abs(this.look.y - py) > 0.002;
     busy ||= this.moving;
-    this.camera.position.set(this.cameraBase.x + this.look.x * 0.12, this.cameraBase.y - this.look.y * 0.06, this.cameraBase.z);
+    const pl = this.reducedMotion ? 0 : 1;
+    this.camera.position.set(this.cameraBase.x + this.look.x * 0.12 * pl + shake, this.cameraBase.y - this.look.y * 0.06 * pl, this.cameraBase.z);
     this.camera.lookAt(this.cameraTarget);
 
     // Velas
@@ -618,12 +1268,13 @@ export class WorkshopScene {
       f.glow.scale.setScalar(0.16 + n * 0.012);
     }
     busy ||= flickering;
+    this.runeRing.userData.mat.uniforms.uTime.value = t;
 
     this.renderer.render(this.scene, this.camera);
     this.frames = (this.frames ?? 0) + 1;
+    this.canvas.dataset.frames = String(this.frames);
     this.frameTimes = (this.frameTimes ?? []).filter((t0) => now - t0 < 1000);
     this.frameTimes.push(now);
-    this.canvas.dataset.frames = String(this.frames);
     if (busy) this.requestRender();
   }
 
@@ -641,16 +1292,19 @@ export class WorkshopScene {
   dispose() {
     this.disposed = true;
     this.stop();
+    this.interaction.dispose();
+    this.fx.dispose();
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.canvas.removeEventListener('pointermove', this.onPointerMove);
     this.canvas.removeEventListener('pointerdown', this.onPointerMove);
     this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
     this.resizeObserver.disconnect();
-    for (const thing of this.owned) thing?.dispose?.();
-    this.envTexture.dispose();
     this.scene.traverse((o) => {
       if (o.isLight && o.shadow?.map) o.shadow.map.dispose();
     });
+    for (const thing of this.owned) thing.dispose?.();
+    this.owned.clear();
+    this.envTexture.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
   }

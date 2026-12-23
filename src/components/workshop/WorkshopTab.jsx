@@ -12,6 +12,7 @@ import { TOOL } from '../../lib/enchant/rules.js';
 import { enchanterTool, purseInGold, formatGold } from '../../lib/enchant/items.js';
 
 import { supports3D } from '../../lib/tarot/timing.js';
+import { CREATED } from '../../lib/enchant/ritual.js';
 
 // El taller en 3D (escena, modelos y Three.js) solo se descarga al abrirlo.
 const WorkshopPanel = lazy(() => import('../workshop3d/WorkshopPanel.jsx'));
@@ -151,6 +152,24 @@ export default function WorkshopTab({ sheet, workshop }) {
     );
   };
 
+  // Acciones que salen del ritual del taller 3D: las mismas llamadas al store que los botones de esta pestaña
+  const runRitual = async (actions) => {
+    let created = null;
+    for (const action of actions) {
+      if (action.type === 'createProject') {
+        created = await store.createProject(action.data);
+        setProjects((list) => [created, ...(list ?? [])]);
+      } else if (action.type === 'updateProject') {
+        const id = action.id === CREATED ? created?.id : action.id;
+        if (!id) continue;
+        const saved = await store.updateProject(id, action.patch);
+        setProjects((list) => (list ?? []).map((p) => (p.id === saved.id ? saved : p)));
+        if (action.id === CREATED) created = saved;
+      }
+    }
+    return { created };
+  };
+
   const createFormula = async (data) => {
     const saved = await store.createFormula(data);
     setFormulas((list) => [...list, saved]);
@@ -206,7 +225,11 @@ export default function WorkshopTab({ sheet, workshop }) {
             </div>
           }
         >
-          <WorkshopPanel onClose={close3d} onFail={fail3d} />
+          <WorkshopPanel
+            ctx={{ sheet, actorJson, characterId, projects: projects ?? [], formulas, knownSpells, purse, run: runRitual }}
+            onClose={close3d}
+            onFail={fail3d}
+          />
         </Suspense>
       )}
 

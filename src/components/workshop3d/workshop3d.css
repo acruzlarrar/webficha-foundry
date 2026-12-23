@@ -113,23 +113,6 @@
   transition: width 0.2s;
 }
 
-.ws3d__samples {
-  position: absolute;
-  left: 50%;
-  bottom: max(16px, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100% - 24px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  justify-content: center;
-  padding: 6px;
-  border-radius: 999px;
-  background: rgba(13, 9, 7, 0.55);
-  backdrop-filter: blur(6px);
-}
-
 .ws3d__fps {
   position: absolute;
   top: 8px;
@@ -140,6 +123,363 @@
   color: #9fe29f;
   font: 12px/1.4 ui-monospace, monospace;
   pointer-events: none;
+}
+
+/* Línea de ayuda de abajo: qué toca ahora y el botón que lo hace sin gestos */
+.ws3d__hint {
+  position: absolute;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 14px;
+  padding: 8px 10px 8px 18px;
+  border: 1px solid rgba(201, 162, 78, 0.35);
+  border-radius: 999px;
+  background: rgba(16, 10, 7, 0.72);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ws3d__hint-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
+  color: #f1dfc0;
+}
+
+.ws3d__hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* El paso sin gestos: dorado macizo con texto oscuro, legible sobre la escena en claro y en oscuro */
+.ws3d__hint .wk-btn--gold {
+  border-color: #f3d38a;
+  background: linear-gradient(180deg, #f6dc9a, #d4ab58);
+  color: #2b1b07;
+  text-shadow: none;
+}
+
+.ws3d__hint .wk-btn--gold:hover:not(:disabled) {
+  background: linear-gradient(180deg, #fae6b4, #dcb566);
+}
+
+.ws3d__hint .wk-btn--gold:disabled {
+  opacity: 0.5;
+}
+
+/* Etiqueta de lo que hay bajo el puntero */
+.ws3d__tip {
+  position: fixed;
+  z-index: 2;
+  transform: translate(14px, 14px);
+  max-width: 280px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(16, 10, 7, 0.88);
+  border: 1px solid rgba(201, 162, 78, 0.35);
+  color: #f1dfc0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.ws3d__notice {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 24px));
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: rgba(16, 10, 7, 0.88);
+  border: 1px solid rgba(201, 162, 78, 0.4);
+  color: #f1dfc0;
+  font-size: 0.92rem;
+  text-align: center;
+  animation: ws3d-notice 0.25s ease-out;
+}
+
+.ws3d__notice--ok {
+  border-color: rgba(155, 224, 180, 0.6);
+}
+
+.ws3d__notice--error {
+  border-color: rgba(239, 121, 138, 0.7);
+}
+
+@keyframes ws3d-notice {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+}
+
+/* El libro: páginas de pergamino a la izquierda (abajo en móvil) */
+.ws3d-book {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  bottom: 84px;
+  width: min(380px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid rgba(120, 80, 35, 0.6);
+  background:
+    radial-gradient(ellipse at 50% 40%, #f3e6c8, #e4cd9f 75%, #c9a671);
+  color: #3a2412;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), inset 0 0 40px rgba(120, 80, 35, 0.25);
+  overflow: hidden;
+  animation: ws3d-book-in 0.25s ease-out;
+}
+
+@keyframes ws3d-book-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+
+.ws3d-book__head {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px 6px 18px;
+}
+
+.ws3d-book__head h3 {
+  margin: 0;
+  font-family: var(--font-name);
+  font-size: 1.5rem;
+  color: #5a2e14;
+  outline: none;
+}
+
+.ws3d-book__close {
+  margin-left: auto;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(90, 46, 20, 0.35);
+  border-radius: 50%;
+  background: transparent;
+  color: #5a2e14;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ws3d-book__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(90, 46, 20, 0.25);
+}
+
+.ws3d-book__tabs button {
+  flex: 1;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #6b4426;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+.ws3d-book__tabs button.is-active {
+  border-bottom-color: #8e1d2e;
+  color: #3a2412;
+  font-weight: 700;
+}
+
+.ws3d-book__page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+
+.ws3d-book__lead {
+  margin: 0;
+  font-style: italic;
+  font-size: 0.92rem;
+  color: #5c3a1e;
+}
+
+.ws3d-book__search,
+.ws3d-book__field input,
+.ws3d-book__field select,
+.ws3d-book__field textarea {
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid rgba(90, 46, 20, 0.35);
+  border-radius: 7px;
+  background: rgba(255, 250, 238, 0.7);
+  color: #2e1c0e;
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.ws3d-book__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.ws3d-book__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 250, 238, 0.45);
+}
+
+.ws3d-book__item {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.ws3d-book__item small {
+  color: #6b4426;
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.ws3d-book__item--drag {
+  cursor: grab;
+  touch-action: none;
+}
+
+.ws3d-book__item em {
+  font-style: normal;
+  color: #8e1d2e;
+  font-size: 0.82rem;
+}
+
+.ws3d-book__empty {
+  font-style: italic;
+  color: #6b4426;
+}
+
+.ws3d-book__fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.ws3d-book__field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.88rem;
+}
+
+.ws3d-book__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.ws3d-book__gems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ws3d-book__gems button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid rgba(90, 46, 20, 0.35);
+  border-radius: 999px;
+  background: rgba(255, 250, 238, 0.55);
+  color: #3a2412;
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.ws3d-book__gems button.is-active {
+  background: #5a2e14;
+  color: #f8ecd2;
+}
+
+.ws3d-book__gems button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ws3d-book__gems i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.ws3d-book__gold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.ws3d-book__cost {
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(90, 46, 20, 0.35);
+  font-size: 0.92rem;
+}
+
+.ws3d-book__cost .is-short {
+  color: #8e1d2e;
+}
+
+@media (max-width: 640px) {
+  .ws3d-book {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    height: 62%;
+  }
+
+  .ws3d__hint {
+    border-radius: 16px;
+    padding: 8px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws3d-book,
+  .ws3d__notice {
+    animation: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

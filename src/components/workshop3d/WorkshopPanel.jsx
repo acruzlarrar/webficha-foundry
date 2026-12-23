@@ -8,7 +8,7 @@ import { Icon } from '../Icons.jsx';
  * El taller en 3D a pantalla completa, como la baraja: se abre desde la pestaña Workshop y, al cerrarlo,
  * se libera todo (escena, modelos y WebGL). Escape cierra y el fondo no se desplaza mientras está abierto.
  */
-export default function WorkshopPanel({ onClose, onFail = onClose }) {
+export default function WorkshopPanel({ ctx, onClose, onFail = onClose }) {
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -18,6 +18,8 @@ export default function WorkshopPanel({ onClose, onFail = onClose }) {
     document.body.classList.add('no-scroll');
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
+      // Con un diálogo abierto encima (reparto de días, export), Escape es para él
+      if (document.querySelector('.ws3d-panel .modal-backdrop')) return;
       e.preventDefault();
       onCloseRef.current();
     };
@@ -39,7 +41,7 @@ export default function WorkshopPanel({ onClose, onFail = onClose }) {
           <Icon name="close" size={20} />
         </button>
       </header>
-      <Workshop3D onFail={onFail} />
+      <Workshop3D ctx={ctx} onFail={onFail} />
     </div>,
     document.body,
   );

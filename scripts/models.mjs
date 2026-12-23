@@ -85,6 +85,7 @@ const PACKS = {
       vial: 'Potion1_Filled',
       vial_alt: 'Potion4_Filled',
       parchment: 'Parchment',
+      book_open: 'Book1_Open',
       chest_small: 'Chest_Closed',
     },
   },
