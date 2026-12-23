@@ -1,0 +1,795 @@
+/* El grimorio: pergamino y cuero dentro de la paleta de la web. La escuela de Ilusión brilla en todo el libro. */
+.gb {
+  --gb-leather-1: #5a3a4e;
+  --gb-leather-2: #34202f;
+  --gb-gilt: #c9a86a;
+  --gb-page-1: #fbf4e6;
+  --gb-page-2: #f2e3c8;
+  --gb-ink: #3b2a33;
+  --gb-ink-soft: #6e5a63;
+  --gb-ink-faint: #9b8790;
+  --gb-rule: rgba(110, 80, 60, 0.22);
+  --gb-illusion: #9b6fd0;
+  gap: 14px;
+}
+
+:root[data-theme='dark'] .gb {
+  --gb-leather-1: #3a2433;
+  --gb-leather-2: #1d111a;
+  --gb-page-1: #2e2430;
+  --gb-page-2: #241b26;
+  --gb-ink: #eee1cf;
+  --gb-ink-soft: #c9b7ad;
+  --gb-ink-faint: #998a86;
+  --gb-rule: rgba(230, 207, 156, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .gb {
+    --gb-leather-1: #3a2433;
+    --gb-leather-2: #1d111a;
+    --gb-page-1: #2e2430;
+    --gb-page-2: #241b26;
+    --gb-ink: #eee1cf;
+    --gb-ink-soft: #c9b7ad;
+    --gb-ink-faint: #998a86;
+    --gb-rule: rgba(230, 207, 156, 0.16);
+  }
+}
+
+/* Colores de los sellos por escuela */
+.seal { flex: none; filter: drop-shadow(0 1.5px 1.5px rgba(40, 20, 30, 0.35)); }
+.seal--abj { --seal: #5d63a6; --seal-light: #9ea3dc; }
+.seal--con { --seal: #3f7b69; --seal-light: #86c2ad; }
+.seal--div { --seal: #a8802f; --seal-light: #e6c77c; }
+.seal--enc { --seal: #c24f6c; --seal-light: #f39aae; }
+.seal--evo { --seal: #c25a31; --seal-light: #f0a27c; }
+.seal--ill { --seal: #7d4fb8; --seal-light: #c9a8f0; }
+.seal--nec { --seal: #4b3b5b; --seal-light: #8f7aa6; }
+.seal--trs { --seal: #98652f; --seal-light: #dbae74; }
+
+/* ---------- Cabecera y filtros ---------- */
+.gb-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gb-head__title {
+  margin: 0;
+  font-family: var(--font-name);
+  font-weight: 700;
+  font-size: 1.7rem;
+  line-height: 1;
+  color: var(--heading);
+}
+
+.gb-head__meta {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  color: var(--ink-faint);
+}
+
+.gb-filters {
+  display: grid;
+  gap: 8px;
+}
+
+.gb-schools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gb-school {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.gb-school:hover {
+  transform: translateY(-1px);
+}
+
+.gb-school.is-active {
+  border-color: var(--velvet);
+  background: color-mix(in srgb, var(--velvet) 10%, var(--paper));
+  color: var(--heading);
+}
+
+.gb-filters__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.gb-search {
+  flex: 1 1 180px;
+  max-width: 280px;
+}
+
+.gb-filters__count {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-faint);
+}
+
+/* ---------- El libro ---------- */
+.gb-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.gb-book {
+  position: relative;
+  padding: 14px;
+  border-radius: 12px 14px 14px 12px;
+  background:
+    radial-gradient(120% 90% at 20% 10%, rgba(255, 255, 255, 0.08), transparent 55%),
+    repeating-linear-gradient(35deg, rgba(0, 0, 0, 0.04) 0 2px, transparent 2px 5px),
+    linear-gradient(160deg, var(--gb-leather-1), var(--gb-leather-2));
+  box-shadow:
+    inset 0 0 0 2px rgba(0, 0, 0, 0.18),
+    inset 0 0 0 7px var(--gb-leather-2),
+    inset 0 0 0 8px color-mix(in srgb, var(--gb-gilt) 55%, transparent),
+    0 18px 36px -18px rgba(40, 18, 34, 0.6);
+  perspective: 1800px;
+  outline-offset: 4px;
+}
+
+.gb-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 560px;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2), 0 6px 0 -2px var(--gb-page-2), 0 9px 0 -4px color-mix(in srgb, var(--gb-page-2) 80%, #000);
+}
+
+.gb-book--single .gb-spread {
+  grid-template-columns: 1fr;
+}
+
+.gb-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 26px 26px 34px;
+  color: var(--gb-ink);
+  background:
+    radial-gradient(60% 40% at 80% 85%, rgba(160, 110, 60, 0.07), transparent 70%),
+    radial-gradient(50% 35% at 15% 10%, rgba(160, 110, 60, 0.06), transparent 70%),
+    linear-gradient(180deg, var(--gb-page-1), var(--gb-page-2));
+  font-family: var(--font-prose);
+}
+
+/* El pliegue central */
+.gb-page--left {
+  border-radius: 4px 0 0 4px;
+  box-shadow: inset -26px 0 28px -22px rgba(70, 40, 30, 0.45);
+}
+
+.gb-page--right {
+  border-radius: 0 4px 4px 0;
+  box-shadow: inset 26px 0 28px -22px rgba(70, 40, 30, 0.45);
+}
+
+.gb-page--single {
+  border-radius: 4px;
+  box-shadow: inset 18px 0 22px -20px rgba(70, 40, 30, 0.45);
+}
+
+.gb-page--blank {
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+}
+
+.gb-page--blank .seal {
+  opacity: 0.12;
+  filter: grayscale(1);
+}
+
+.gb-page--blank p {
+  margin: 0;
+  font-style: italic;
+  color: var(--gb-ink-faint);
+}
+
+.gb-page__head {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gb-ink-faint);
+  text-align: center;
+  border-bottom: 1px solid var(--gb-rule);
+  padding-bottom: 6px;
+}
+
+.gb-page__num {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--gb-ink-faint);
+}
+
+/* Página de capítulo: título del nivel e índice */
+.gb-chapter {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding-top: 18px;
+  text-align: center;
+}
+
+.gb-chapter__orn {
+  font-size: 1.6rem;
+  color: var(--gb-gilt);
+  line-height: 1;
+}
+
+.gb-chapter__title {
+  margin: 0;
+  font-family: var(--font-name);
+  font-weight: 700;
+  font-size: 2.2rem;
+  line-height: 1.05;
+  color: var(--heading);
+}
+
+/* La capitular de Solbera, solo en la primera letra */
+.gb-chapter__title::first-letter {
+  font-family: var(--font-dropcap);
+  font-weight: 400;
+  font-size: 1.45em;
+  color: color-mix(in srgb, var(--gb-gilt) 80%, var(--heading));
+}
+
+.gb-chapter__sub {
+  margin: 0 0 10px;
+  font-style: italic;
+  color: var(--gb-ink-soft);
+}
+
+.gb-index {
+  list-style: none;
+  width: min(100%, 340px);
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.gb-index button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 2px;
+  border: 0;
+  background: none;
+  color: var(--gb-ink);
+  font: inherit;
+}
+
+.gb-index button:hover .gb-index__name {
+  text-decoration: underline;
+  text-decoration-color: var(--gb-gilt);
+}
+
+.gb-index__dots {
+  flex: 1;
+  border-bottom: 1.5px dotted var(--gb-rule);
+  transform: translateY(-4px);
+}
+
+.gb-index__page {
+  font-family: var(--font-display);
+  color: var(--gb-ink-faint);
+}
+
+.gb-index .is-prepared .gb-index__name::after {
+  content: ' ✦';
+  color: var(--gb-gilt);
+  font-size: 0.8em;
+}
+
+.gb-index .is-illusion .gb-index__name {
+  background: linear-gradient(90deg, var(--gb-ink), var(--gb-illusion), var(--gb-ink));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gb-prism 6s linear infinite;
+}
+
+/* ---------- Conjuro en la página ---------- */
+.gb-entries {
+  display: grid;
+  gap: 14px;
+}
+
+.gb-spell {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px 12px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+
+.gb-spell:hover {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: var(--gb-rule);
+}
+
+:root[data-theme='dark'] .gb-spell:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.gb-spell__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.gb-spell__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  line-height: 1.1;
+  color: var(--heading);
+}
+
+.gb-spell__line {
+  font-size: 0.92rem;
+  font-style: italic;
+  color: var(--gb-ink-soft);
+}
+
+.gb-spell__line em {
+  font-style: normal;
+  color: color-mix(in srgb, var(--gb-gilt) 75%, var(--gb-ink));
+}
+
+.gb-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  text-decoration: none;
+  border: 1px solid currentColor;
+}
+
+.gb-mark--ritual {
+  color: #3f7b69;
+}
+
+.gb-mark--conc {
+  color: #c24f6c;
+}
+
+.gb-spell__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 4px 10px;
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px dotted var(--gb-rule);
+}
+
+.gb-spell__facts div {
+  min-width: 0;
+}
+
+.gb-spell__facts dt {
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gb-ink-faint);
+}
+
+.gb-spell__facts dd {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.86rem;
+  overflow-wrap: break-word;
+}
+
+/* Preparados: un marcapáginas dorado y un filo cálido */
+.gb-spell.is-prepared {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gb-gilt) 14%, transparent), transparent 55%);
+  border-left: 2px solid color-mix(in srgb, var(--gb-gilt) 70%, transparent);
+}
+
+.gb-spell__ribbon {
+  position: absolute;
+  top: -12px;
+  right: 14px;
+  width: 12px;
+  height: 34px;
+  background: linear-gradient(180deg, #e6c77c, #b8913f);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
+}
+
+/* Ilusión: un borde iridiscente que parece moverse y un nombre con brillo de prisma */
+.gb-spell.is-illusion {
+  isolation: isolate;
+}
+
+.gb-spell.is-illusion::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(115deg, transparent 20%, #c9a8f0, #f7a9a8, #9ea3dc, transparent 80%) 0 0 / 250% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: gb-veil 5s ease-in-out infinite;
+  opacity: 0.9;
+}
+
+.gb-spell.is-illusion .gb-spell__name {
+  background: linear-gradient(90deg, var(--heading), var(--gb-illusion), #d77fa1, var(--heading));
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gb-prism 7s linear infinite;
+}
+
+.gb-spell.is-illusion .gb-spell__name .gb-mark {
+  -webkit-text-fill-color: initial;
+}
+
+.gb-spell.is-illusion .seal {
+  animation: gb-shimmer 4s ease-in-out infinite;
+}
+
+@keyframes gb-veil {
+  0%,
+  100% {
+    background-position: 0% 0;
+  }
+  50% {
+    background-position: 100% 0;
+  }
+}
+
+@keyframes gb-prism {
+  to {
+    background-position: 250% 0;
+  }
+}
+
+@keyframes gb-shimmer {
+  0%,
+  100% {
+    filter: drop-shadow(0 1.5px 1.5px rgba(40, 20, 30, 0.35)) hue-rotate(0deg);
+  }
+  50% {
+    filter: drop-shadow(0 0 6px rgba(201, 168, 240, 0.8)) hue-rotate(-18deg);
+  }
+}
+
+/* ---------- Pasar página ---------- */
+.gb-spread.is-turning-next .gb-page--right,
+.gb-spread.is-turning-next .gb-page--single {
+  transform-origin: left center;
+  animation: gb-turn-next 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.gb-spread.is-turning-prev .gb-page--left,
+.gb-spread.is-turning-prev .gb-page--single {
+  transform-origin: right center;
+  animation: gb-turn-prev 0.55s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.gb-spread.is-turning-next .gb-page--left,
+.gb-spread.is-turning-prev .gb-page--right {
+  animation: gb-settle 0.55s ease-out;
+}
+
+@keyframes gb-turn-next {
+  from {
+    transform: rotateY(-75deg);
+    filter: brightness(0.82);
+  }
+  to {
+    transform: rotateY(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes gb-turn-prev {
+  from {
+    transform: rotateY(75deg);
+    filter: brightness(0.82);
+  }
+  to {
+    transform: rotateY(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes gb-settle {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.gb-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.gb-nav__btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.gb-nav__btn:disabled {
+  opacity: 0.35;
+}
+
+.gb-nav__where {
+  min-width: 80px;
+  text-align: center;
+  font-family: var(--font-display);
+  color: var(--ink-soft);
+}
+
+/* ---------- Mesa de copista ---------- */
+.gb-calc {
+  display: grid;
+  gap: 12px;
+}
+
+.gb-calc__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gb-calc__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.35rem;
+  color: var(--heading);
+}
+
+.gb-calc__lead {
+  margin: 0;
+  font-family: var(--font-prose);
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.gb-calc__inputs {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.gb-calc__paste,
+.gb-calc__one {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.gb-calc__paste > span,
+.gb-calc__one > span {
+  font-family: var(--font-display);
+  color: var(--ink-soft);
+}
+
+.gb-calc__paste textarea,
+.gb-calc__one input,
+.gb-calc__one select,
+.gb-copylist select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  font: inherit;
+  color: var(--ink);
+}
+
+.gb-calc__paste .wk-btn,
+.gb-calc__one .wk-btn {
+  justify-self: start;
+}
+
+.gb-copylist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.gb-copylist li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px minmax(0, 170px) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+}
+
+.gb-copylist--rebuild li {
+  grid-template-columns: minmax(0, 1fr) 90px minmax(0, 150px);
+}
+
+.gb-copylist li.is-known {
+  opacity: 0.6;
+}
+
+.gb-copylist__name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.gb-copylist__cost {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.gb-copylist li.is-known .gb-copylist__cost {
+  color: var(--success);
+}
+
+.gb-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--gb-gilt) 45%, var(--line));
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #f6e7b8 35%, transparent), transparent 70%),
+    var(--paper-2);
+}
+
+.gb-totals div {
+  display: grid;
+  justify-items: center;
+}
+
+.gb-totals strong {
+  font-family: var(--font-num);
+  font-size: 1.8rem;
+  line-height: 1.1;
+  color: var(--heading);
+}
+
+.gb-totals__gold strong {
+  color: color-mix(in srgb, var(--gb-gilt) 70%, var(--ink));
+}
+
+.gb-totals span {
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+}
+
+.gb-totals p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+.gb-calc__foot {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+}
+
+.gb-calc__foot .gb-totals {
+  width: 100%;
+}
+
+/* ---------- Móvil ---------- */
+@media (max-width: 640px) {
+  .gb-spread {
+    min-height: 0;
+  }
+  .gb-page {
+    padding: 20px 14px 32px;
+  }
+  .gb-calc__inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gb-copylist li {
+    grid-template-columns: minmax(0, 1fr) 80px auto;
+  }
+  .gb-copylist__cost {
+    grid-column: 1 / -1;
+    order: 4;
+  }
+  .gb-copylist--rebuild li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .gb-school span {
+    display: none;
+  }
+  .gb-school {
+    padding: 3px;
+  }
+  .gb-search {
+    max-width: none;
+  }
+}
+
+/* Movimiento reducido: sin brillos que se mueven; al pasar página, un fundido */
+@media (prefers-reduced-motion: reduce) {
+  .gb-spell.is-illusion::before,
+  .gb-spell.is-illusion .gb-spell__name,
+  .gb-spell.is-illusion .seal,
+  .gb-index .is-illusion .gb-index__name {
+    animation: none;
+  }
+  .gb-spread.is-turning-next .gb-page,
+  .gb-spread.is-turning-prev .gb-page {
+    animation: gb-settle 0.3s ease-out;
+    transform: none;
+  }
+}

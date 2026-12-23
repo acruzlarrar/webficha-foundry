@@ -6,9 +6,11 @@ import { AttacksTab, FeaturesTab, SpellsTab, InventoryTab, BiographyTab } from '
 import DetailPanel from './DetailPanel.jsx';
 import StickyLayer from './StickyLayer.jsx';
 import { useSlidingIndicator, useSwipe } from './fx.jsx';
+import { hasSpells } from '../lib/grimoire/spellbook.js';
 
 // Pestañas que solo existen en algunas fichas; su código se descarga al abrirlas.
 const WorkshopTab = lazy(() => import('./workshop/WorkshopTab.jsx'));
+const SpellbookTab = lazy(() => import('./grimoire/SpellbookTab.jsx'));
 
 const TABS = [
   ['attacks', 'Attacks', AttacksTab],
@@ -39,8 +41,14 @@ function StateToggles({ toggles, onToggle }) {
 export default function Sheet({ sheet, portrait, onPortrait, onToggle, notesStore, notesVisible = true, onNotesVisible = () => {}, workshop = null }) {
   const [tab, setTab] = useState('attacks');
   const [detail, setDetail] = useState(null);
-  // Workshop: solo con el permiso 'enchanting'.
-  const tabs = useMemo(() => (workshop ? [...TABS, ['workshop', 'Workshop', WorkshopTab]] : TABS), [workshop]);
+  // Spellbook: en las fichas con conjuros (justo después de Spells). Workshop: solo con el permiso 'enchanting'.
+  const withSpells = hasSpells(sheet);
+  const tabs = useMemo(() => {
+    const list = [...TABS];
+    if (withSpells) list.splice(list.findIndex(([key]) => key === 'spells') + 1, 0, ['spellbook', 'Spellbook', SpellbookTab]);
+    if (workshop) list.push(['workshop', 'Workshop', WorkshopTab]);
+    return list;
+  }, [workshop, withSpells]);
   const Active = (tabs.find(([key]) => key === tab) ?? tabs[0])[2];
   const [navRef, indicator] = useSlidingIndicator(tab);
   const index = Math.max(0, tabs.findIndex(([key]) => key === tab));

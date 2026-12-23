@@ -256,6 +256,18 @@ function activationLabel(item) {
   return act.value > 1 ? `${act.value} ${base}` : base;
 }
 
+// Duración de un conjuro en texto (dnd5e: system.duration = { value, units }).
+const DURATION_UNITS = { turn: 'turn', round: 'round', minute: 'minute', hour: 'hour', day: 'day', month: 'month', year: 'year' };
+const DURATION_WORDS = { inst: 'Instantaneous', perm: 'Permanent', spec: 'Special', disp: 'Until dispelled', dstr: 'Until dispelled or triggered' };
+export function durationLabel(duration) {
+  if (!duration?.units) return null;
+  if (DURATION_WORDS[duration.units]) return DURATION_WORDS[duration.units];
+  const unit = DURATION_UNITS[duration.units];
+  if (!unit) return null;
+  const n = num(duration.value);
+  return n ? `${n} ${unit}${n === 1 ? '' : 's'}` : unit.charAt(0).toUpperCase() + unit.slice(1);
+}
+
 function baseDetail(item, extra = {}) {
   return {
     id: item._id ?? item.name,
@@ -476,6 +488,8 @@ function buildSpells(items, ctx) {
         method: sys.method || sys.preparation?.mode || 'spell',
         methodLabel: label(SPELL_METHODS, sys.method || sys.preparation?.mode || 'spell'),
         school: label(SPELL_SCHOOLS, sys.school),
+        schoolKey: sys.school || null,
+        duration: durationLabel(sys.duration),
         ability,
         dc: mod == null ? null : 8 + prof + mod + dcBonus,
         attack: mod == null ? null : prof + mod,
@@ -787,6 +801,7 @@ export function derive(actorJson, { activeToggles = [], houseCrit = true } = {})
       speciesDetail: race ? baseDetail(race) : null,
       classes: classes.map((c) => ({
         name: c.name,
+        identifier: c.item.system?.identifier || null,
         levels: c.levels,
         subclass: c.subclass?.name ?? null,
         detail: baseDetail(c.item),

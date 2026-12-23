@@ -48,6 +48,9 @@ export const storage = {
   // Taller de encantamiento en el modo solo navegador: { projects, formulas }.
   workshop: () => read('enchant:workshop', { projects: [], formulas: [] }),
   saveWorkshop: (data) => write('enchant:workshop', data),
+  // Grimorio: conjuros pendientes de copiar, por ficha (comodidad de este dispositivo).
+  pendingCopies: (id) => read(`grimoire:pending:${id}`, []),
+  savePendingCopies: (id, list) => write(`grimoire:pending:${id}`, list.length ? list : null),
   lastId: () => read('last', null),
   saveLastId: (id) => write('last', id),
 };

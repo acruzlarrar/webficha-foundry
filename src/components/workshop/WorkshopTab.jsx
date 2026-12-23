@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import '../controls.css';
 import './workshop.css';
 import ProjectCard from './ProjectCard.jsx';
 import ProjectDialog from './ProjectDialog.jsx';

@@ -1,0 +1,136 @@
+/* Controles compartidos por las pestañas Workshop y Spellbook (se cargan con cualquiera de las dos). */
+.wk-btn,
+.wk-pills button {
+  --wk-gold: #b8913f;
+}
+
+.wk-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--paper-3);
+}
+
+.wk-switch button {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+.wk-switch button.is-active {
+  background: var(--paper);
+  color: var(--heading);
+  box-shadow: var(--shadow);
+}
+
+.wk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  color: var(--accent);
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.wk-btn:hover:not(:disabled) {
+  border-color: var(--glaucous);
+}
+
+.wk-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.wk-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wk-btn--gold {
+  border-color: color-mix(in srgb, var(--wk-gold) 60%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #f6e7b8 55%, var(--paper)), var(--paper));
+  color: color-mix(in srgb, var(--wk-gold) 55%, var(--velvet));
+}
+
+.wk-btn--small {
+  padding: 3px 10px;
+  font-size: 0.88rem;
+}
+
+.wk-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink-faint);
+}
+
+.wk-icon-btn:hover {
+  border-color: var(--bubble);
+  color: var(--bubble-ink);
+}
+
+.wk-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  font: inherit;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.wk-input:focus {
+  outline: none;
+  border-color: var(--glaucous);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--glaucous) 18%, transparent);
+}
+
+.wk-input--name {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+}
+
+.wk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wk-pills button {
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.wk-pills button.is-active {
+  border-color: var(--velvet);
+  background: color-mix(in srgb, var(--velvet) 12%, var(--paper));
+  color: var(--heading);
+}
+
+.wk-pills button:disabled {
+  opacity: 0.4;
+}
+
+.wk-empty,
+.wk-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-faint);
+}
